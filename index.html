@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>まなびトロッコ — 3D二択クイズアドベンチャー</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='18' width='48' height='26' rx='5' fill='%239c5827' stroke='%233b2313' stroke-width='4'/%3E%3Ccircle cx='20' cy='50' r='7' fill='%234b5262' stroke='%23ffd166' stroke-width='3'/%3E%3Ccircle cx='44' cy='50' r='7' fill='%234b5262' stroke='%23ffd166' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app-root">
+    <canvas id="game-canvas" aria-label="3Dトロッコゲーム画面"></canvas>
+    <canvas id="speedline-canvas" class="speedline-canvas" aria-hidden="true"></canvas>
+
+    <!-- デバッグ情報 (?debug=1) -->
+    <div id="debug-panel" class="debug-panel hidden" aria-live="off"></div>
+
+    <!-- タイトル画面 -->
+    <section id="screen-title" class="screen-overlay title-screen">
+      <div class="title-card">
+        <div class="title-ribbon">3D トロッコ二択クイズ</div>
+        <h1 id="app-title-text" class="title-logo">まなびトロッコ</h1>
+        <p class="title-desc">分かれ道で正しい線路をえらび，宝の部屋をめざそう！</p>
+        <div id="title-mode-pills" class="title-mode-pills"></div>
+        <div id="title-selection-badge" class="title-badge">前回のえらび方：5年・社会・レベル3</div>
+        <div class="title-actions">
+          <button id="btn-title-select" type="button" class="btn-primary btn-xl">
+            えらんで はじめる
+          </button>
+          <button id="btn-title-quick" type="button" class="btn-secondary btn-lg">
+            前回のつづきから
+          </button>
+        </div>
+        <div class="title-sub-actions">
+          <button id="btn-title-editor" type="button" class="btn-ghost">📝 先生の問題をつくる・管理</button>
+          <button id="btn-title-settings" type="button" class="btn-ghost">⚙️ 設定</button>
+        </div>
+        <div class="title-controls-hint">
+          操作：キーボード <strong>矢印キー ＋ Enter</strong>（プレイ中は <strong>← / →</strong>，<strong>A / D</strong>，<strong>PageUp / PageDown</strong>）・タッチ操作対応
+        </div>
+      </div>
+    </section>
+
+    <!-- 3段階選択画面（①学年 → ②教科 → ③難易度レベル1〜10） -->
+    <section id="screen-select" class="screen-overlay select-screen hidden" aria-label="学年・教科・レベルの選択">
+      <div class="select-card">
+        <div class="select-top-bar">
+          <button id="btn-select-back" type="button" class="btn-ghost">← もどる</button>
+          <div id="select-step-crumbs" class="select-step-crumbs"></div>
+        </div>
+        <h2 id="select-step-title" class="select-step-title">学年をえらぼう</h2>
+        <div id="select-grid" class="select-grid"></div>
+        <div id="select-level-guide" class="select-level-guide hidden"></div>
+      </div>
+    </section>
+
+    <!-- ?debug=questions 問題数一覧画面 -->
+    <section id="screen-debug-questions" class="screen-overlay debug-q-screen hidden">
+      <div class="debug-q-card">
+        <div class="debug-q-head">
+          <h2>📊 学年×教科×レベル別 問題数一覧（ok / check）</h2>
+          <a href="./" class="btn-secondary">通常画面へ</a>
+        </div>
+        <div id="debug-q-table-wrap" class="debug-q-table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- プレイ中HUD -->
+    <div id="hud-layer" class="hud-layer hidden">
+      <header class="hud-top">
+        <div class="hud-left-group">
+          <span id="hud-meta-badge" class="hud-meta-badge">5年・社会・レベル3</span>
+          <span id="hud-stage-badge" class="hud-stage-badge">溶岩の洞窟</span>
+          <div id="hud-progress-dots" class="hud-progress-dots" aria-label="問題の進みぐあい"></div>
+        </div>
+        <div class="hud-right-group">
+          <button id="btn-mute" type="button" class="btn-icon" title="音のON/OFF">🔊 音ON</button>
+          <button id="btn-fullscreen" type="button" class="btn-icon" title="全画面表示">⛶ 全画面</button>
+          <button id="btn-pause" type="button" class="btn-icon" title="一時停止 (Esc)">⏸ 一時停止</button>
+        </div>
+      </header>
+
+      <!-- 問題文カード -->
+      <section id="quiz-panel" class="quiz-panel hidden" aria-live="polite">
+        <div class="quiz-header-row">
+          <span id="quiz-number-label" class="quiz-number-label">だい 1 もん / 5</span>
+          <span id="quiz-unit-badge" class="quiz-unit-badge">国土</span>
+          <div id="timer-bar-wrap" class="timer-bar-wrap">
+            <div class="timer-bar-track">
+              <div id="timer-bar-fill" class="timer-bar-fill"></div>
+            </div>
+            <span id="timer-sec-text" class="timer-sec-text">10秒</span>
+          </div>
+        </div>
+        <div class="quiz-body-row">
+          <div id="quiz-diagram-wrap" class="quiz-diagram-wrap hidden">
+            <canvas id="quiz-diagram-canvas" width="164" height="130" aria-label="問題の図"></canvas>
+          </div>
+          <div id="quiz-question-text" class="quiz-question-text"></div>
+        </div>
+        <div id="classroom-move-prompt" class="classroom-move-prompt hidden">
+          🏃 正しいと思う方に移動しよう！
+        </div>
+      </section>
+
+      <!-- 画面下の大きな左右選択ボタン（中央は一人称トロッコの手すりが見えるよう開ける） -->
+      <div id="choice-pad" class="choice-pad hidden">
+        <button id="btn-choose-left" type="button" class="btn-choice btn-choice-left">
+          <span class="choice-dir">◀ ひだり <kbd>←</kbd></span>
+          <span id="choice-left-text" class="choice-label"></span>
+        </button>
+        <button id="btn-choose-right" type="button" class="btn-choice btn-choice-right">
+          <span class="choice-dir"><kbd>→</kbd> みぎ ▶</span>
+          <span id="choice-right-text" class="choice-label"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 演出バナー（出発・正解・時間切れ・GAME OVER・CLEAR） -->
+    <div id="banner-overlay" class="banner-overlay hidden" data-variant="info" aria-live="assertive">
+      <div class="banner-box">
+        <div id="banner-main" class="banner-main"></div>
+        <div id="banner-sub" class="banner-sub"></div>
+      </div>
+    </div>
+
+    <!-- 一時停止オーバーレイ -->
+    <section id="pause-overlay" class="screen-overlay modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="modal-card">
+        <h2 id="pause-title" class="modal-title">⏸ 一時停止中</h2>
+        <p class="modal-note">先生の解説や話し合いのあいだ，ここで止めておけます。</p>
+        <div class="modal-actions">
+          <button id="btn-pause-resume" type="button" class="btn-primary">つづける（Esc）</button>
+          <button id="btn-pause-settings" type="button" class="btn-secondary">⚙️ 設定をひらく</button>
+          <button id="btn-pause-retry" type="button" class="btn-secondary">はじめからやりなおす</button>
+          <button id="btn-pause-title" type="button" class="btn-ghost">タイトルへもどる</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 毎問の解説カード -->
+    <section id="explain-overlay" class="screen-overlay explain-overlay hidden" aria-live="polite">
+      <div id="explain-card" class="explain-card" data-result="correct">
+        <div id="explain-result-badge" class="explain-result-badge">⭕ 正解！</div>
+        <div class="explain-answer-row">
+          <span>正しい答え：</span>
+          <strong id="explain-correct-text" class="explain-correct-text"></strong>
+        </div>
+        <p id="explain-body-text" class="explain-body-text"></p>
+        <div class="explain-footer">
+          <button id="btn-explain-hide-q" type="button" class="btn-hide-q hidden" title="誤りがある場合，この端末で出題しないようにします">
+            🙈 この問題を非表示にする
+          </button>
+          <button id="btn-explain-next" type="button" class="btn-primary btn-lg">
+            つぎへ進む ▶（Enter）
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 設定モーダル -->
+    <section id="settings-overlay" class="screen-overlay modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="settings-card">
+        <div class="settings-head">
+          <h2 id="settings-title">⚙️ ゲームと授業の設定</h2>
+          <button id="btn-settings-close" type="button" class="btn-secondary">とじる</button>
+        </div>
+        <div class="settings-grid">
+          <label class="set-row">
+            <span class="set-label">ルール</span>
+            <select id="set-rule-mode">
+              <option value="challenge">チャレンジ（1問ミスでGAME OVER）</option>
+              <option value="practice">練習（落ちても復活して最後まで進める）</option>
+            </select>
+          </label>
+          <label class="set-row">
+            <span class="set-label">表示モード</span>
+            <select id="set-display-mode">
+              <option value="normal">ふつう（1人1台の端末）</option>
+              <option value="classroom">教室（大型テレビ投影・特大文字・先生操作）</option>
+            </select>
+          </label>
+          <label class="set-row">
+            <span class="set-label">1回の問題数</span>
+            <select id="set-question-count">
+              <option value="3">3問</option>
+              <option value="4">4問</option>
+              <option value="5">5問（標準）</option>
+              <option value="6">6問</option>
+              <option value="7">7問</option>
+              <option value="8">8問</option>
+              <option value="9">9問</option>
+              <option value="10">10問</option>
+            </select>
+          </label>
+          <label class="set-row">
+            <span class="set-label">制限時間</span>
+            <select id="set-time-limit">
+              <option value="auto">学年に合わせる（1・2年15秒／3・4年12秒／5年〜10秒）</option>
+              <option value="5">5秒</option>
+              <option value="8">8秒</option>
+              <option value="10">10秒</option>
+              <option value="12">12秒</option>
+              <option value="15">15秒</option>
+              <option value="20">20秒</option>
+              <option value="30">30秒</option>
+              <option value="none">なし（無制限）</option>
+            </select>
+          </label>
+          <label class="set-row">
+            <span class="set-label">ふりがな（ルビ）</span>
+            <input type="checkbox" id="set-show-ruby">
+          </label>
+          <label class="set-row">
+            <span class="set-label">問題文の読み上げ（読了後にカウント開始）</span>
+            <input type="checkbox" id="set-speech">
+          </label>
+          <label class="set-row">
+            <span class="set-label">タブレットの傾き操作</span>
+            <input type="checkbox" id="set-tilt">
+          </label>
+          <label class="set-row">
+            <span class="set-label">やさしい演出（揺れ・光刺激を弱める）</span>
+            <input type="checkbox" id="set-gentle">
+          </label>
+          <label class="set-row">
+            <span class="set-label">画質</span>
+            <select id="set-quality">
+              <option value="auto">自動（FPSで調整）</option>
+              <option value="high">高（Bloom発光あり）</option>
+              <option value="medium">中</option>
+              <option value="low">低（軽量）</option>
+            </select>
+          </label>
+          <label class="set-row">
+            <span class="set-label">音量</span>
+            <input type="range" id="set-volume" min="0" max="100" step="5">
+          </label>
+          <label class="set-row set-row-wide">
+            <span class="set-label">ゲームのタイトル名</span>
+            <input type="text" id="set-app-title" maxlength="24" placeholder="まなびトロッコ">
+          </label>
+        </div>
+        <div class="settings-data-box">
+          <div class="settings-data-row">
+            <span>クリアメダルの記録</span>
+            <button id="btn-set-clear-medals" type="button" class="btn-ghost btn-sm">メダルを消去</button>
+          </div>
+          <div class="settings-data-row">
+            <span id="set-hidden-count-label">非表示にした問題：0件</span>
+            <div class="settings-data-btns">
+              <button id="btn-set-export-hidden" type="button" class="btn-secondary btn-sm">一覧を書き出す</button>
+              <button id="btn-set-reset-hidden" type="button" class="btn-ghost btn-sm">非表示をすべて戻す</button>
+            </div>
+          </div>
+          <div id="settings-toast" class="settings-toast"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 先生用の問題エディタ画面 -->
+    <section id="screen-editor" class="screen-overlay editor-screen hidden" aria-label="先生用の問題エディタ">
+      <div class="editor-card">
+        <div class="editor-header">
+          <h2>📝 先生の問題エディタ</h2>
+          <div class="editor-header-actions">
+            <button id="btn-editor-play" type="button" class="btn-primary">▶ この問題セットで遊ぶ</button>
+            <button id="btn-editor-close" type="button" class="btn-secondary">とじる</button>
+          </div>
+        </div>
+
+        <div class="editor-toolbar">
+          <select id="editor-set-select" aria-label="問題セットの選択"></select>
+          <button id="btn-editor-new" type="button" class="btn-secondary btn-sm">＋ 新規作成</button>
+          <button id="btn-editor-dup" type="button" class="btn-ghost btn-sm">複製</button>
+          <button id="btn-editor-del" type="button" class="btn-ghost btn-sm">削除</button>
+          <button id="btn-editor-export-json" type="button" class="btn-secondary btn-sm">JSON書き出し</button>
+          <label class="btn-secondary btn-sm btn-file-label">
+            JSON読み込み
+            <input type="file" id="file-editor-import-json" accept=".json,application/json" class="hidden">
+          </label>
+          <button id="btn-editor-share-url" type="button" class="btn-secondary btn-sm">🔗 共有リンク作成</button>
+        </div>
+
+        <div id="editor-share-wrap" class="editor-share-wrap hidden">
+          <input type="text" id="editor-share-input" readonly aria-label="共有リンクURL">
+          <button id="btn-editor-copy-share" type="button" class="btn-primary btn-sm">URLをコピー</button>
+        </div>
+
+        <div id="editor-status-msg" class="editor-status-msg"></div>
+
+        <div class="editor-title-row">
+          <label>
+            <span>セット名：</span>
+            <input type="text" id="editor-title-input" maxlength="40" placeholder="例：5年社会 工業地帯まとめ">
+          </label>
+        </div>
+
+        <details class="editor-tsv-box">
+          <summary>📋 スプレッドシート（Excel / Googleスプレッドシート）からまとめて貼り付けて追加</summary>
+          <div class="editor-tsv-inner">
+            <p>「問題［タブ］正解［タブ］まちがい［タブ］解説（任意）」の並びでコピーし，下に貼り付けてください。</p>
+            <textarea id="editor-tsv-input" rows="3" placeholder="日本で一番長い川は？&#9;{信濃川|しなのがわ}&#9;{利根川|とねがわ}&#9;長さは約367kmです。"></textarea>
+            <button id="btn-editor-import-tsv" type="button" class="btn-secondary btn-sm">貼り付けた表を取り込む</button>
+          </div>
+        </details>
+
+        <div id="editor-rows-container" class="editor-rows-container"></div>
+
+        <div class="editor-bottom-bar">
+          <button id="btn-editor-add-row" type="button" class="btn-secondary">＋ 問題を1問追加する</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 結果・振り返り画面 -->
+    <section id="screen-summary" class="screen-overlay summary-screen hidden" data-outcome="clear">
+      <div class="summary-card">
+        <div class="summary-header">
+          <div id="summary-meta" class="summary-meta">5年・社会・レベル3</div>
+          <h2 id="summary-header-title" class="summary-title">🎉 全問クリア！</h2>
+          <div id="summary-score" class="summary-score">5問中 5問 正解！</div>
+          <p id="summary-encourage" class="summary-encourage"></p>
+        </div>
+
+        <ul id="summary-list" class="summary-list"></ul>
+
+        <div class="summary-actions">
+          <button id="btn-summary-next-level" type="button" class="btn-primary btn-lg hidden">次のレベルへ</button>
+          <button id="btn-summary-retry" type="button" class="btn-primary btn-lg">もう一度ちょうせん</button>
+          <button id="btn-summary-reselect" type="button" class="btn-secondary btn-lg">えらびなおす</button>
+          <button id="btn-summary-title" type="button" class="btn-ghost btn-lg">タイトルへ</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
