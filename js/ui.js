@@ -26,7 +26,6 @@ export class UIManager {
 
     this.callbacks = {
       onOpenSelect: null,
-      onQuickResume: null,
       onOpenEditor: null,
       onFinishSelection: null,
       onPlayCustomSet: null,
@@ -46,9 +45,7 @@ export class UIManager {
       titleScreen: document.getElementById('screen-title'),
       appTitleText: document.getElementById('app-title-text'),
       titleModePills: document.getElementById('title-mode-pills'),
-      titleSelectionBadge: document.getElementById('title-selection-badge'),
       btnTitleSelect: document.getElementById('btn-title-select'),
-      btnTitleQuick: document.getElementById('btn-title-quick'),
       btnTitleEditor: document.getElementById('btn-title-editor'),
       btnTitleSettings: document.getElementById('btn-title-settings'),
 
@@ -152,10 +149,6 @@ export class UIManager {
   _bindEvents() {
     this.els.btnTitleSelect.addEventListener('click', () => {
       if (this.callbacks.onOpenSelect) this.callbacks.onOpenSelect();
-    });
-
-    this.els.btnTitleQuick.addEventListener('click', () => {
-      if (this.callbacks.onQuickResume) this.callbacks.onQuickResume();
     });
 
     this.els.btnTitleEditor.addEventListener('click', () => {
@@ -412,20 +405,6 @@ export class UIManager {
     this.syncDisplayModeClass();
     this.els.appTitleText.textContent = this.state.settings.appTitle;
     this._renderTitleModePills();
-
-    const canResume = this.repo.isAvailable(
-      this.state.selection.grade,
-      this.state.selection.subject
-    );
-    if (canResume) {
-      this.els.titleSelectionBadge.textContent = `前回のえらび方：${this.state.getSelectionLabel()}`;
-      this.els.titleSelectionBadge.classList.remove('hidden');
-      this.els.btnTitleQuick.textContent = `すぐにはじめる（${this.state.getSelectionLabel()}）`;
-      this.els.btnTitleQuick.classList.remove('hidden');
-    } else {
-      this.els.titleSelectionBadge.classList.add('hidden');
-      this.els.btnTitleQuick.classList.add('hidden');
-    }
 
     this.els.titleScreen.classList.remove('hidden');
     this.els.selectScreen.classList.add('hidden');

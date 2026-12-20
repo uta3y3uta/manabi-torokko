@@ -199,16 +199,6 @@ class TorokkoApp {
       this.audio.unlock();
       this.openSelect(1);
     };
-    this.ui.callbacks.onQuickResume = () => {
-      this.audio.unlock();
-      if (this.state.selection.subject === 'custom') {
-        const found =
-          this.editor.getSetById(this.state.selection.customSetId) ||
-          this.editor.getAllSets()[0];
-        this.activeCustomSet = found;
-      }
-      this.startNewRun();
-    };
     this.ui.callbacks.onOpenEditor = (prefillGrade = null, prefillSubject = null) => {
       this.audio.unlock();
       this.openEditor(prefillGrade, prefillSubject);
