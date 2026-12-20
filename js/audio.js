@@ -1,12 +1,17 @@
 /**
  * Web Audio API シネマティック・マルチジャンル音源合成エンジン（外部音源ファイル一切不使用）
  * - ステレオ・ホールリバーブ ＋ ステレオ・ピンポンディレイ ＋ マスタリングEQ＆コンプレッサー
- * - 選べる5曲の本格16小節BGM（Aメロ8小節＋サビ8小節の大展開・局面連動）:
- *   1. adventure   : 黄金の秘境オーケストラ（王道テレビ冒険クイズ番組・転調サビ展開）
- *   2. brass_show  : ゴージャス・クイズショー（華やかビッグバンド＆ファンクブラス＋FMエレピ）
- *   3. cyber_rush  : ネオン・ハイスピード（4つ打ちキック＋スーパーソー＋高速アルペジオEDM）
- *   4. temple_drum : 古代遺跡の太鼓と笛（和太鼓＆大タム＋跳ねるマリンバ＋ビブラート民族笛）
- *   5. hero_rock   : 激走！ブラスロック（歪みパワーコードギター＋疾走ロックドラム＋熱いブラス）
+ * - 選べる10曲の本格16小節BGM（Aメロ8小節＋サビ8小節の大展開・局面連動）:
+ *   1. adventure      : 黄金の秘境オーケストラ（王道テレビ冒険クイズ番組・転調サビ展開）
+ *   2. brass_show     : ゴージャス・クイズショー（華やかビッグバンド＆ファンクブラス＋FMエレピ）
+ *   3. cyber_rush     : ネオン・ハイスピード（4つ打ちキック＋スーパーソー＋高速アルペジオEDM）
+ *   4. temple_drum    : 古代遺跡の太鼓と笛（和太鼓＆大タム＋跳ねるマリンバ＋ビブラート民族笛）
+ *   5. hero_rock      : 激走！ブラスロック（歪みパワーコードギター＋疾走ロックドラム＋熱いブラス）
+ *   6. pirate_voyage  : 海賊船の宝さがし（跳ねるケルト＆パイレーツ・アコーディオン＆ブラス大合唱）
+ *   7. retro_arcade   : レトロ大冒険チップチューン（豪華ネオチップ・高速アルペジオ＆FMベル）
+ *   8. samba_carnival : サンバ！お祭りトロッコ（スルド＆アゴゴベル＆陽気ラテンホーン）
+ *   9. magic_crystal  : 神秘の水晶ファンタジー（きらめくハープ＆チェレスタ＆壮大ストリングス）
+ *  10. spy_mission    : スパイ大作戦・スリル特急（クロマチックベース＆ジャズブラス＆ビブラフォン）
  * - テレビの大型冒険クイズ番組級の豪華効果音一式
  * - iPad Safari 対応（初回ユーザー操作で AudioContext 作成・resume）
  */
@@ -16,7 +21,12 @@ const TRACK_BASE_BPM = {
   brass_show: 126,
   cyber_rush: 132,
   temple_drum: 124,
-  hero_rock: 136
+  hero_rock: 136,
+  pirate_voyage: 132,
+  retro_arcade: 140,
+  samba_carnival: 130,
+  magic_crystal: 120,
+  spy_mission: 134
 };
 
 // =========================================================================
@@ -232,6 +242,218 @@ const SCORE_HERO_ROCK = {
     [1174.66, 0, 0, 987.77, 783.99, 0, 987.77, 0, 1174.66, 0, 0, 0, 1318.51, 0, 0, 0],
     [1318.51, 0, 0, 1174.66, 1046.5, 0, 880.0, 0, 1046.5, 0, 1174.66, 0, 1318.51, 0, 0, 0],
     [1479.98, 0, 0, 0, 1479.98, 0, 1567.98, 0, 1760.0, 0, 0, 0, 0, 0, 0, 0]
+  ]
+};
+
+// 6. 海賊船の宝さがし（跳ねるパイレーツ＆ケルト冒険：Am Aメロ → Cメジャー陽気サビ！）
+const SCORE_PIRATE_VOYAGE = {
+  chords: [
+    // Aメロ（大海原へ漕ぎ出すAmケルト）
+    { root: 55.0, pad: [220.0, 261.63, 329.63], fiddle: [440.0, 523.25, 659.25, 523.25] }, // Am
+    { root: 98.0, pad: [246.94, 293.66, 392.0], fiddle: [392.0, 493.88, 587.33, 493.88] }, // G
+    { root: 87.31, pad: [261.63, 349.23, 440.0], fiddle: [349.23, 440.0, 523.25, 440.0] }, // F
+    { root: 82.41, pad: [246.94, 329.63, 415.3], fiddle: [329.63, 415.3, 493.88, 659.25] }, // E7
+    { root: 55.0, pad: [220.0, 261.63, 329.63], fiddle: [440.0, 523.25, 659.25, 880.0] }, // Am
+    { root: 73.42, pad: [293.66, 349.23, 440.0], fiddle: [587.33, 698.46, 880.0, 698.46] }, // Dm
+    { root: 87.31, pad: [261.63, 349.23, 440.0], fiddle: [523.25, 698.46, 880.0, 698.46] }, // F
+    { root: 82.41, pad: [246.94, 329.63, 415.3], fiddle: [493.88, 659.25, 830.61, 659.25] }, // E7
+    // サビ（宝島発見！陽気なCメジャー大合唱！）
+    { root: 65.41, pad: [261.63, 329.63, 392.0], fiddle: [523.25, 659.25, 783.99, 1046.5] }, // C
+    { root: 98.0, pad: [293.66, 392.0, 493.88], fiddle: [587.33, 783.99, 987.77, 783.99] }, // G
+    { root: 55.0, pad: [261.63, 329.63, 440.0], fiddle: [523.25, 659.25, 880.0, 659.25] }, // Am
+    { root: 82.41, pad: [246.94, 329.63, 392.0], fiddle: [493.88, 659.25, 783.99, 659.25] }, // Em
+    { root: 87.31, pad: [261.63, 349.23, 440.0], fiddle: [523.25, 698.46, 880.0, 698.46] }, // F
+    { root: 65.41, pad: [261.63, 329.63, 392.0], fiddle: [523.25, 659.25, 783.99, 1046.5] }, // C
+    { root: 73.42, pad: [293.66, 349.23, 440.0], fiddle: [587.33, 698.46, 880.0, 698.46] }, // Dm
+    { root: 98.0, pad: [246.94, 293.66, 392.0, 493.88], fiddle: [587.33, 783.99, 987.77, 1174.66] } // G7
+  ],
+  melody: [
+    [659.25, 0, 0, 783.99, 880.0, 0, 880.0, 0, 880.0, 0, 987.77, 0, 1046.5, 0, 880.0, 0],
+    [783.99, 0, 0, 659.25, 587.33, 0, 783.99, 0, 987.77, 0, 880.0, 0, 783.99, 0, 0, 0],
+    [698.46, 0, 0, 783.99, 880.0, 0, 1046.5, 0, 880.0, 0, 783.99, 0, 698.46, 0, 659.25, 0],
+    [659.25, 0, 0, 0, 830.61, 0, 987.77, 0, 0, 0, 830.61, 0, 659.25, 0, 0, 0],
+    [880.0, 0, 0, 987.77, 1046.5, 0, 1046.5, 0, 1174.66, 0, 1046.5, 0, 987.77, 0, 880.0, 0],
+    [1174.66, 0, 0, 1046.5, 880.0, 0, 698.46, 0, 880.0, 0, 1046.5, 0, 1174.66, 0, 0, 0],
+    [1046.5, 0, 0, 880.0, 698.46, 0, 880.0, 0, 1046.5, 0, 1174.66, 0, 1046.5, 0, 0, 0],
+    [987.77, 0, 0, 0, 830.61, 0, 987.77, 0, 1318.51, 0, 0, 0, 0, 0, 0, 0],
+    // サビ（海賊ブラス＆アコーディオン大合唱！）
+    [1046.5, 0, 0, 987.77, 1046.5, 0, 1318.51, 0, 1567.98, 0, 0, 0, 1318.51, 0, 1046.5, 0],
+    [1174.66, 0, 0, 987.77, 783.99, 0, 987.77, 0, 1174.66, 0, 1318.51, 0, 1174.66, 0, 0, 0],
+    [1046.5, 0, 0, 880.0, 1046.5, 0, 1318.51, 0, 1174.66, 0, 1046.5, 0, 880.0, 0, 0, 0],
+    [987.77, 0, 0, 783.99, 659.25, 0, 783.99, 0, 987.77, 0, 0, 0, 783.99, 0, 0, 0],
+    [1396.91, 0, 0, 1318.51, 1174.66, 0, 1046.5, 0, 1396.91, 0, 0, 0, 1318.51, 0, 1174.66, 0],
+    [1318.51, 0, 0, 1046.5, 783.99, 0, 1046.5, 0, 1318.51, 0, 1567.98, 0, 1318.51, 0, 0, 0],
+    [1174.66, 0, 0, 1046.5, 1174.66, 0, 1396.91, 0, 1318.51, 0, 1174.66, 0, 1046.5, 0, 0, 0],
+    [1174.66, 0, 0, 0, 1318.51, 0, 1479.98, 0, 1567.98, 0, 0, 0, 0, 0, 0, 0]
+  ]
+};
+
+// 7. レトロ大冒険チップチューン（豪華ネオ8bit/16bit アクションゲーム！）
+const SCORE_RETRO_ARCADE = {
+  chords: [
+    { root: 65.41, arp: [523.25, 659.25, 783.99, 1046.5] }, // C
+    { root: 98.0, arp: [493.88, 587.33, 783.99, 987.77] }, // G
+    { root: 55.0, arp: [440.0, 523.25, 659.25, 880.0] }, // Am
+    { root: 82.41, arp: [392.0, 493.88, 659.25, 783.99] }, // Em
+    { root: 87.31, arp: [349.23, 440.0, 523.25, 698.46] }, // F
+    { root: 65.41, arp: [523.25, 659.25, 783.99, 1046.5] }, // C
+    { root: 73.42, arp: [440.0, 587.33, 698.46, 880.0] }, // Dm
+    { root: 98.0, arp: [493.88, 587.33, 698.46, 783.99] }, // G7
+    // サビ（超キャッチー無敵ステージ風！）
+    { root: 87.31, arp: [523.25, 698.46, 880.0, 1046.5] }, // F
+    { root: 98.0, arp: [587.33, 783.99, 987.77, 1174.66] }, // G
+    { root: 82.41, arp: [493.88, 659.25, 783.99, 987.77] }, // Em
+    { root: 55.0, arp: [523.25, 659.25, 880.0, 1046.5] }, // Am
+    { root: 87.31, arp: [523.25, 698.46, 880.0, 1046.5] }, // F
+    { root: 98.0, arp: [587.33, 783.99, 987.77, 1174.66] }, // G
+    { root: 65.41, arp: [523.25, 659.25, 783.99, 1046.5] }, // C
+    { root: 98.0, arp: [587.33, 783.99, 987.77, 1174.66] } // G7
+  ],
+  melody: [
+    [1046.5, 0, 783.99, 0, 1046.5, 0, 1174.66, 0, 1318.51, 0, 1174.66, 0, 1046.5, 0, 783.99, 0],
+    [987.77, 0, 783.99, 0, 987.77, 0, 1174.66, 0, 1174.66, 0, 1046.5, 0, 987.77, 0, 0, 0],
+    [880.0, 0, 659.25, 0, 880.0, 0, 1046.5, 0, 1174.66, 0, 1046.5, 0, 880.0, 0, 783.99, 0],
+    [783.99, 0, 659.25, 0, 783.99, 0, 987.77, 0, 783.99, 0, 0, 0, 0, 0, 0, 0],
+    [698.46, 0, 880.0, 0, 1046.5, 0, 1396.91, 0, 1318.51, 0, 1174.66, 0, 1046.5, 0, 880.0, 0],
+    [1046.5, 0, 1318.51, 0, 1567.98, 0, 1318.51, 0, 1046.5, 0, 0, 0, 783.99, 0, 0, 0],
+    [1174.66, 0, 1046.5, 0, 880.0, 0, 1046.5, 0, 1174.66, 0, 1396.91, 0, 1318.51, 0, 1174.66, 0],
+    [1174.66, 0, 0, 0, 1318.51, 0, 1479.98, 0, 1567.98, 0, 0, 0, 0, 0, 0, 0],
+    // サビ（キラキラ全開！）
+    [1396.91, 0, 1396.91, 0, 1567.98, 0, 1760.0, 0, 1567.98, 0, 1396.91, 0, 1318.51, 0, 1046.5, 0],
+    [1174.66, 0, 1174.66, 0, 1318.51, 0, 1567.98, 0, 1567.98, 0, 0, 0, 1318.51, 0, 1174.66, 0],
+    [1318.51, 0, 1174.66, 0, 1318.51, 0, 1567.98, 0, 1975.53, 0, 1760.0, 0, 1567.98, 0, 1318.51, 0],
+    [1760.0, 0, 1567.98, 0, 1318.51, 0, 1046.5, 0, 1318.51, 0, 0, 0, 1046.5, 0, 0, 0],
+    [1396.91, 0, 1318.51, 0, 1396.91, 0, 1760.0, 0, 1567.98, 0, 1396.91, 0, 1318.51, 0, 1174.66, 0],
+    [1567.98, 0, 1396.91, 0, 1318.51, 0, 1174.66, 0, 1567.98, 0, 1760.0, 0, 1975.53, 0, 0, 0],
+    [2093.0, 0, 1975.53, 0, 1760.0, 0, 1567.98, 0, 1318.51, 0, 1567.98, 0, 2093.0, 0, 0, 0],
+    [1567.98, 0, 1567.98, 0, 1760.0, 0, 1975.53, 0, 1567.98, 0, 0, 0, 0, 0, 0, 0]
+  ]
+};
+
+// 8. サンバ！お祭りトロッコ（超陽気カーニバル・アゴゴベル＆ホーン＆スティールパン！）
+const SCORE_SAMBA_CARNIVAL = {
+  chords: [
+    { root: 87.31, pad: [349.23, 440.0, 523.25, 659.25] }, // FMaj7
+    { root: 73.42, pad: [293.66, 349.23, 440.0, 523.25] }, // Dm7
+    { root: 98.0, pad: [293.66, 349.23, 392.0, 466.16] }, // Gm7
+    { root: 65.41, pad: [261.63, 329.63, 392.0, 466.16] }, // C7
+    { root: 87.31, pad: [349.23, 440.0, 523.25, 659.25] }, // FMaj7
+    { root: 55.0, pad: [220.0, 277.18, 329.63, 392.0] }, // A7
+    { root: 73.42, pad: [293.66, 349.23, 440.0, 523.25] }, // Dm7
+    { root: 65.41, pad: [293.66, 329.63, 392.0, 466.16] }, // C9
+    // サビ（最高潮サンバ・カーニバル！）
+    { root: 58.27, pad: [293.66, 349.23, 466.16, 523.25] }, // Bb6
+    { root: 65.41, pad: [329.63, 392.0, 466.16, 587.33] }, // C9
+    { root: 55.0, pad: [261.63, 329.63, 392.0, 440.0] }, // Am7
+    { root: 73.42, pad: [293.66, 349.23, 440.0, 523.25] }, // Dm7
+    { root: 98.0, pad: [293.66, 349.23, 392.0, 466.16] }, // Gm7
+    { root: 65.41, pad: [261.63, 329.63, 392.0, 466.16] }, // C7
+    { root: 87.31, pad: [349.23, 440.0, 523.25, 659.25] }, // FMaj7
+    { root: 65.41, pad: [329.63, 392.0, 466.16, 523.25] } // C7
+  ],
+  melody: [
+    [880.0, 0, 0, 1046.5, 0, 0, 880.0, 0, 783.99, 0, 698.46, 0, 880.0, 0, 1046.5, 0],
+    [1174.66, 0, 0, 1046.5, 0, 0, 880.0, 0, 698.46, 0, 0, 0, 880.0, 0, 0, 0],
+    [932.33, 0, 0, 880.0, 0, 0, 783.99, 0, 698.46, 0, 783.99, 0, 932.33, 0, 0, 0],
+    [1046.5, 0, 0, 932.33, 0, 0, 783.99, 0, 659.25, 0, 783.99, 0, 1046.5, 0, 0, 0],
+    [1046.5, 0, 0, 880.0, 0, 0, 1046.5, 0, 1396.91, 0, 0, 0, 1318.51, 0, 1174.66, 0],
+    [1108.73, 0, 0, 880.0, 0, 0, 1108.73, 0, 1318.51, 0, 0, 0, 1108.73, 0, 0, 0],
+    [1174.66, 0, 0, 1046.5, 0, 0, 880.0, 0, 1046.5, 0, 1174.66, 0, 1396.91, 0, 0, 0],
+    [1318.51, 0, 0, 1046.5, 0, 1046.5, 1174.66, 0, 1318.51, 0, 0, 0, 0, 0, 0, 0],
+    // サビ（サンバ・ホーン大爆発！）
+    [1396.91, 0, 0, 1174.66, 0, 0, 932.33, 0, 1174.66, 0, 1396.91, 0, 1567.98, 0, 0, 0],
+    [1567.98, 0, 0, 1318.51, 0, 0, 1046.5, 0, 1318.51, 0, 1567.98, 0, 1396.91, 0, 0, 0],
+    [1318.51, 0, 0, 1046.5, 0, 0, 880.0, 0, 1046.5, 0, 1318.51, 0, 1174.66, 0, 0, 0],
+    [1174.66, 0, 0, 1046.5, 0, 0, 880.0, 0, 1046.5, 0, 0, 0, 880.0, 0, 0, 0],
+    [1174.66, 0, 0, 932.33, 0, 0, 783.99, 0, 932.33, 0, 1174.66, 0, 1396.91, 0, 0, 0],
+    [1318.51, 0, 0, 1046.5, 0, 0, 932.33, 0, 1046.5, 0, 1318.51, 0, 1567.98, 0, 0, 0],
+    [1396.91, 0, 0, 1318.51, 0, 0, 1046.5, 0, 1396.91, 0, 0, 0, 1760.0, 0, 0, 0],
+    [1567.98, 0, 1318.51, 0, 1567.98, 0, 0, 0, 1396.91, 0, 0, 0, 0, 0, 0, 0]
+  ]
+};
+
+// 9. 神秘の水晶ファンタジー（ハープ＆チェレスタ＆フルートの壮大RPG洞窟！）
+const SCORE_MAGIC_CRYSTAL = {
+  chords: [
+    { root: 82.41, pad: [246.94, 329.63, 392.0, 493.88], harp: [329.63, 392.0, 493.88, 659.25] }, // Em
+    { root: 65.41, pad: [261.63, 329.63, 392.0, 493.88], harp: [261.63, 329.63, 392.0, 523.25] }, // CMaj7
+    { root: 73.42, pad: [293.66, 369.99, 440.0, 587.33], harp: [293.66, 369.99, 440.0, 587.33] }, // D
+    { root: 98.0, pad: [246.94, 293.66, 392.0, 493.88], harp: [392.0, 493.88, 587.33, 783.99] }, // G
+    { root: 55.0, pad: [220.0, 261.63, 329.63, 392.0], harp: [329.63, 440.0, 523.25, 659.25] }, // Am7
+    { root: 82.41, pad: [246.94, 329.63, 392.0, 493.88], harp: [329.63, 392.0, 493.88, 783.99] }, // Em
+    { root: 65.41, pad: [261.63, 329.63, 392.0, 523.25], harp: [329.63, 392.0, 523.25, 659.25] }, // C
+    { root: 61.74, pad: [246.94, 311.13, 369.99, 493.88], harp: [369.99, 493.88, 622.25, 739.99] }, // B7
+    // サビ（天空の水晶神殿・ドラマチック大展開！）
+    { root: 65.41, pad: [261.63, 329.63, 392.0, 523.25], harp: [523.25, 659.25, 783.99, 1046.5] }, // C
+    { root: 73.42, pad: [293.66, 369.99, 440.0, 587.33], harp: [587.33, 739.99, 880.0, 1174.66] }, // D
+    { root: 61.74, pad: [246.94, 293.66, 369.99, 493.88], harp: [493.88, 587.33, 739.99, 987.77] }, // Bm
+    { root: 82.41, pad: [246.94, 329.63, 392.0, 493.88], harp: [659.25, 783.99, 987.77, 1318.51] }, // Em
+    { root: 65.41, pad: [261.63, 329.63, 392.0, 523.25], harp: [523.25, 659.25, 783.99, 1046.5] }, // C
+    { root: 73.42, pad: [293.66, 369.99, 440.0, 587.33], harp: [587.33, 739.99, 880.0, 1174.66] }, // D
+    { root: 98.0, pad: [293.66, 392.0, 493.88, 587.33], harp: [783.99, 987.77, 1174.66, 1567.98] }, // G
+    { root: 61.74, pad: [246.94, 311.13, 369.99, 493.88], harp: [493.88, 622.25, 739.99, 987.77] } // B7
+  ],
+  melody: [
+    [987.77, 0, 0, 0, 1174.66, 0, 1318.51, 0, 987.77, 0, 0, 0, 783.99, 0, 739.99, 0],
+    [659.25, 0, 0, 0, 783.99, 0, 987.77, 0, 1046.5, 0, 987.77, 0, 783.99, 0, 0, 0],
+    [880.0, 0, 0, 0, 987.77, 0, 1174.66, 0, 1479.98, 0, 1318.51, 0, 1174.66, 0, 0, 0],
+    [987.77, 0, 0, 0, 783.99, 0, 987.77, 0, 1174.66, 0, 0, 0, 0, 0, 0, 0],
+    [1046.5, 0, 0, 987.77, 880.0, 0, 783.99, 0, 659.25, 0, 783.99, 0, 880.0, 0, 0, 0],
+    [987.77, 0, 0, 0, 1174.66, 0, 1318.51, 0, 987.77, 0, 0, 0, 783.99, 0, 0, 0],
+    [1046.5, 0, 0, 0, 987.77, 0, 783.99, 0, 659.25, 0, 783.99, 0, 1046.5, 0, 0, 0],
+    [987.77, 0, 0, 0, 932.33, 0, 987.77, 0, 1244.51, 0, 0, 0, 0, 0, 0, 0],
+    // サビ（壮大ファンタジー・フルート＆ベル＆ホルン！）
+    [1318.51, 0, 0, 1174.66, 1318.51, 0, 1567.98, 0, 1318.51, 0, 0, 0, 1046.5, 0, 0, 0],
+    [1479.98, 0, 0, 1318.51, 1174.66, 0, 880.0, 0, 1174.66, 0, 0, 0, 1479.98, 0, 0, 0],
+    [1479.98, 0, 0, 1318.51, 1479.98, 0, 1567.98, 0, 1479.98, 0, 1174.66, 0, 987.77, 0, 0, 0],
+    [1318.51, 0, 0, 0, 1567.98, 0, 1975.53, 0, 1567.98, 0, 0, 0, 1318.51, 0, 0, 0],
+    [1318.51, 0, 0, 1174.66, 1046.5, 0, 1318.51, 0, 1567.98, 0, 0, 0, 1318.51, 0, 0, 0],
+    [1479.98, 0, 0, 1318.51, 1479.98, 0, 1760.0, 0, 1567.98, 0, 1479.98, 0, 1174.66, 0, 0, 0],
+    [1567.98, 0, 0, 1479.98, 1318.51, 0, 1174.66, 0, 1567.98, 0, 0, 0, 1975.53, 0, 0, 0],
+    [1479.98, 0, 0, 0, 1244.51, 0, 1479.98, 0, 1975.53, 0, 0, 0, 0, 0, 0, 0]
+  ]
+};
+
+// 10. スパイ大作戦・スリル特急（クロマチック・スパイベース＆クール・ジャズブラス！）
+const SCORE_SPY_MISSION = {
+  chords: [
+    // Aメロ（スリリングなスパイ半音進行！）
+    { root: 82.41, pad: [246.94, 329.63, 392.0, 493.88], bassLine: [82.41, 82.41, 98.0, 110.0] }, // Em
+    { root: 82.41, pad: [246.94, 311.13, 392.0, 493.88], bassLine: [82.41, 116.54, 110.0, 98.0] }, // Em(maj7)
+    { root: 82.41, pad: [246.94, 293.66, 392.0, 493.88], bassLine: [82.41, 82.41, 98.0, 110.0] }, // Em7
+    { root: 82.41, pad: [246.94, 277.18, 392.0, 493.88], bassLine: [123.47, 116.54, 110.0, 98.0] }, // Em6
+    { root: 55.0, pad: [261.63, 329.63, 392.0, 493.88], bassLine: [55.0, 65.41, 73.42, 77.78] }, // Am9
+    { root: 55.0, pad: [261.63, 329.63, 369.99, 440.0], bassLine: [82.41, 77.78, 73.42, 65.41] }, // Am6
+    { root: 61.74, pad: [246.94, 311.13, 369.99, 440.0], bassLine: [61.74, 73.42, 82.41, 92.5] }, // B7
+    { root: 61.74, pad: [246.94, 311.13, 392.0, 466.16], bassLine: [123.47, 110.0, 98.0, 92.5] }, // B7#5
+    // サビ（大追跡シネマティック・スパイ・ビッグバンド！）
+    { root: 65.41, pad: [261.63, 329.63, 392.0, 466.16], bassLine: [65.41, 82.41, 98.0, 116.54] }, // C7
+    { root: 61.74, pad: [246.94, 311.13, 369.99, 440.0], bassLine: [61.74, 77.78, 92.5, 110.0] }, // B7
+    { root: 82.41, pad: [246.94, 329.63, 392.0, 493.88], bassLine: [82.41, 98.0, 110.0, 123.47] }, // Em
+    { root: 98.0, pad: [246.94, 293.66, 392.0, 493.88], bassLine: [98.0, 110.0, 116.54, 123.47] }, // G
+    { root: 55.0, pad: [261.63, 329.63, 392.0, 440.0], bassLine: [55.0, 65.41, 73.42, 82.41] }, // Am7
+    { root: 92.5, pad: [261.63, 329.63, 369.99, 440.0], bassLine: [92.5, 110.0, 123.47, 130.81] }, // F#m7b5
+    { root: 61.74, pad: [246.94, 311.13, 369.99, 440.0], bassLine: [61.74, 92.5, 110.0, 123.47] }, // B7
+    { root: 61.74, pad: [246.94, 311.13, 392.0, 466.16], bassLine: [123.47, 116.54, 110.0, 92.5] } // B7#5
+  ],
+  melody: [
+    [659.25, 0, 0, 783.99, 0, 0, 987.77, 0, 932.33, 0, 0, 0, 783.99, 0, 0, 0],
+    [659.25, 0, 0, 783.99, 0, 0, 932.33, 0, 987.77, 0, 0, 0, 0, 0, 0, 0],
+    [1318.51, 0, 0, 1174.66, 0, 0, 987.77, 0, 932.33, 0, 880.0, 0, 783.99, 0, 0, 0],
+    [659.25, 0, 739.99, 783.99, 880.0, 0, 987.77, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [880.0, 0, 0, 1046.5, 0, 0, 1318.51, 0, 1244.51, 0, 0, 0, 1046.5, 0, 0, 0],
+    [880.0, 0, 0, 783.99, 0, 0, 739.99, 0, 880.0, 0, 0, 0, 0, 0, 0, 0],
+    [987.77, 0, 0, 932.33, 0, 0, 739.99, 0, 987.77, 0, 1174.66, 0, 1244.51, 0, 0, 0],
+    [1244.51, 0, 0, 0, 1174.66, 0, 1108.73, 0, 987.77, 0, 0, 0, 0, 0, 0, 0],
+    // サビ（スリル満点ビッグバンド追跡！）
+    [1318.51, 0, 0, 1174.66, 0, 0, 1046.5, 0, 932.33, 0, 1046.5, 0, 1318.51, 0, 0, 0],
+    [1244.51, 0, 0, 1108.73, 0, 0, 987.77, 0, 1244.51, 0, 0, 0, 1479.98, 0, 0, 0],
+    [1318.51, 0, 0, 987.77, 0, 0, 783.99, 0, 987.77, 0, 1318.51, 0, 1567.98, 0, 0, 0],
+    [1479.98, 0, 0, 1318.51, 0, 0, 1174.66, 0, 1479.98, 0, 0, 0, 1567.98, 0, 0, 0],
+    [1760.0, 0, 0, 1567.98, 0, 0, 1318.51, 0, 1567.98, 0, 1318.51, 0, 1046.5, 0, 0, 0],
+    [1479.98, 0, 0, 1318.51, 0, 0, 1046.5, 0, 1318.51, 0, 0, 0, 1479.98, 0, 0, 0],
+    [1479.98, 0, 0, 1244.51, 0, 0, 987.77, 0, 1244.51, 0, 1479.98, 0, 1864.66, 0, 0, 0],
+    [1975.53, 0, 0, 0, 1864.66, 0, 1567.98, 0, 1479.98, 0, 0, 0, 0, 0, 0, 0]
   ]
 };
 
@@ -1528,7 +1750,7 @@ export class SoundEngine {
   }
 
   // =========================================================================
-  // 選べる5曲のマルチジャンル16小節BGMシーケンサー
+  // 選べる10曲のマルチジャンル16小節BGMシーケンサー
   // =========================================================================
 
   setBGMTrack(trackId) {
@@ -1618,6 +1840,16 @@ export class SoundEngine {
           this._renderTrackTempleDrum(t, bar, step, sixteenth);
         } else if (this.bgmTrack === 'hero_rock') {
           this._renderTrackHeroRock(t, bar, step, sixteenth);
+        } else if (this.bgmTrack === 'pirate_voyage') {
+          this._renderTrackPirateVoyage(t, bar, step, sixteenth);
+        } else if (this.bgmTrack === 'retro_arcade') {
+          this._renderTrackRetroArcade(t, bar, step, sixteenth);
+        } else if (this.bgmTrack === 'samba_carnival') {
+          this._renderTrackSambaCarnival(t, bar, step, sixteenth);
+        } else if (this.bgmTrack === 'magic_crystal') {
+          this._renderTrackMagicCrystal(t, bar, step, sixteenth);
+        } else if (this.bgmTrack === 'spy_mission') {
+          this._renderTrackSpyMission(t, bar, step, sixteenth);
         } else {
           this._renderTrackAdventure(t, bar, step, sixteenth);
         }
@@ -1941,6 +2173,393 @@ export class SoundEngine {
         if (isChorus || isClimax) {
           this._playSynthLead(t, mel, dur, 0.1, this.bgmGain, -0.2);
         }
+      }
+    }
+  }
+
+  // --- 新曲5曲用の専用楽器プリセット ---
+
+  /** サンバ用アゴゴベル（高音・低音の2音金属パーカッション） */
+  _playAgogo(t, high, vol, dest, pan = 0.35) {
+    const base = high ? 1180 : 880;
+    for (const [m, amp] of [
+      [1, 1.0],
+      [2.76, 0.35]
+    ]) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(base * m, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol * amp, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
+      osc.connect(g);
+      this._connectWithPan(g, dest, pan);
+      osc.start(t);
+      osc.stop(t + 0.16);
+    }
+  }
+
+  /** ネオチップチューン用パルス波リード／アルペジオ（耳に痛くない柔らかLPF付き） */
+  _playChipPulse(t, freq, dur, vol, dest, { pan = 0, sendDelay = true } = {}) {
+    const osc = this.ctx.createOscillator();
+    const flt = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq, t);
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(Math.min(4200, freq * 4.5), t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.03);
+    osc.connect(flt);
+    flt.connect(g);
+    this._connectWithPan(g, dest, pan);
+    if (sendDelay && this.delaySend) g.connect(this.delaySend);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  }
+
+  /** ファンタジー用ハープ／チェレスタの爪弾き */
+  _playHarpPluck(t, freq, dur, vol, dest, pan = 0) {
+    const osc = this.ctx.createOscillator();
+    const flt = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(freq * 6, t);
+    flt.frequency.exponentialRampToValueAtTime(Math.max(500, freq * 1.4), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.14);
+    osc.connect(flt);
+    flt.connect(g);
+    this._connectWithPan(g, dest, pan);
+    if (this.delaySend) g.connect(this.delaySend);
+    osc.start(t);
+    osc.stop(t + dur + 0.16);
+  }
+
+  /** スパイ・ジャズ用ライドシンバル */
+  _playRide(t, vol, dest, pan = 0.42) {
+    if (!this.whiteNoiseBuffer) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.whiteNoiseBuffer;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(7600, t);
+    bp.Q.value = 3.2;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.24);
+    src.connect(bp);
+    bp.connect(g);
+    this._connectWithPan(g, dest, pan);
+    src.start(t, Math.random() * 0.5, 0.26);
+  }
+
+  /** 曲6：海賊船の宝さがし（跳ねるパイレーツ＆ケルト・ブラス大合唱！） */
+  _renderTrackPirateVoyage(t, bar, step, s16) {
+    const chord = SCORE_PIRATE_VOYAGE.chords[bar];
+    const isChorus = bar >= 8;
+    const isClimax = this.bgmMode === 'climax';
+    const isJudge = this.bgmMode === 'judge';
+
+    if (step === 0) {
+      this._playWarmPad(t, chord.pad, s16 * 15.5, isChorus ? 0.19 : 0.13, this.bgmGain, {
+        brightness: isChorus ? 2300 : 1650
+      });
+    }
+
+    // 船の甲板を踏み鳴らす跳ねたリズム（タ・タ・タン！）
+    if (step === 0 || step === 6 || step === 8 || step === 14) {
+      this._playKick(t, isJudge ? 0.2 : 0.42, this.bgmGain);
+      this._playTaiko(t, 76, isJudge ? 0.16 : 0.34, this.bgmGain, -0.2);
+    }
+    if (!isJudge) {
+      if (step === 4 || step === 12) {
+        this._playSnare(t, 0.22, this.bgmGain, true);
+      } else if (step === 3 || step === 11 || step === 15) {
+        this._playSnare(t, 0.095, this.bgmGain, false);
+      }
+      if (step === 0 && (bar === 0 || bar === 8 || (isChorus && bar % 2 === 0))) {
+        this._playCrashCymbal(t, 0.24, this.bgmGain, 1.25);
+      }
+    }
+
+    // 弾む海賊ベース（1拍目ルート・裏拍5度！）
+    if (step === 0 || step === 3 || step === 6 || step === 8 || step === 11 || step === 14) {
+      const mult = step === 3 || step === 11 ? 1.5 : 1.0;
+      this._playBassNote(t, chord.root * mult, s16 * 1.9, isJudge ? 0.16 : 0.3, this.bgmGain);
+    }
+
+    // 軽快フィドル／ストリングスの刻み
+    if (!isJudge && (step % 2 === 0 || step === 3 || step === 11)) {
+      const ff = chord.fiddle[step % 4];
+      this._playStringNote(t, ff, s16 * 1.1, isChorus ? 0.11 : 0.085, this.bgmGain, {
+        pan: step % 4 === 0 ? -0.48 : 0.48,
+        staccato: true
+      });
+    }
+
+    // アコーディオン／ホルン＆トランペット大合唱メロディ
+    if (!isJudge) {
+      const mel = SCORE_PIRATE_VOYAGE.melody[bar][step];
+      if (mel > 0) {
+        const dur = s16 * Math.max(1.4, this._getHoldSteps(SCORE_PIRATE_VOYAGE.melody[bar], step) * 0.92);
+        this._playBrassNote(t, mel, dur, isChorus || isClimax ? 0.2 : 0.16, this.bgmGain, {
+          brightness: isChorus ? 4000 : 2800,
+          pan: 0.15,
+          attack: 0.02
+        });
+        this._playFlute(t, mel, dur, 0.13, this.bgmGain, -0.2);
+        if (isChorus || isClimax) {
+          this._playBrassNote(t, mel * 0.5, dur, 0.13, this.bgmGain, {
+            brightness: 1800,
+            pan: -0.25,
+            attack: 0.028
+          });
+        }
+      }
+    }
+  }
+
+  /** 曲7：レトロ大冒険チップチューン（豪華ネオ8bit/16bit アクション！） */
+  _renderTrackRetroArcade(t, bar, step, s16) {
+    const chord = SCORE_RETRO_ARCADE.chords[bar];
+    const isChorus = bar >= 8;
+    const isClimax = this.bgmMode === 'climax';
+    const isJudge = this.bgmMode === 'judge';
+
+    // キレの良いアーケード・ビート
+    if (step === 0 || step === 6 || step === 8 || (isChorus && step === 10)) {
+      this._playKick(t, isJudge ? 0.2 : 0.4, this.bgmGain);
+    }
+    if (!isJudge) {
+      if (step === 4 || step === 12 || ((bar === 7 || bar === 15) && step >= 12)) {
+        this._playSnare(t, 0.21, this.bgmGain, true);
+      }
+      if (step % 2 === 0) {
+        this._playHiHat(t, 0.08, this.bgmGain, step === 14, 0.3);
+      }
+      if (step === 0 && (bar === 0 || bar === 8)) {
+        this._playCrashCymbal(t, 0.2, this.bgmGain, 1.0);
+      }
+    }
+
+    // 跳ねるチップベース（オクターブ交互！）
+    if (step % 2 === 0) {
+      const oct = step % 4 === 2 ? 2.0 : 1.0;
+      this._playBassNote(t, chord.root * oct, s16 * 1.4, isJudge ? 0.16 : 0.28, this.bgmGain, { funky: true });
+    }
+
+    // 高速16分チップアルペジオ（キラキラの立体感！）
+    if (!isJudge) {
+      const arpF = chord.arp[step % 4];
+      this._playChipPulse(t, arpF, s16 * 0.72, isChorus ? 0.075 : 0.058, this.bgmGain, {
+        pan: ((step % 4) - 1.5) * 0.45,
+        sendDelay: false
+      });
+
+      // メロディ：ネオチップリード＋サビでFMベル重ね！
+      const mel = SCORE_RETRO_ARCADE.melody[bar][step];
+      if (mel > 0) {
+        const dur = s16 * Math.max(1.2, this._getHoldSteps(SCORE_RETRO_ARCADE.melody[bar], step) * 0.88);
+        this._playChipPulse(t, mel, dur, isChorus || isClimax ? 0.14 : 0.115, this.bgmGain, {
+          pan: 0.12,
+          sendDelay: true
+        });
+        if (isChorus || isClimax) {
+          this._playFMKeys(t, mel, dur, 0.12, this.bgmGain, {
+            modRatio: 2.0,
+            modIndex: 2.2,
+            pan: -0.2
+          });
+        }
+      }
+    }
+  }
+
+  /** 曲8：サンバ！お祭りトロッコ（スルド＆アゴゴベル＆陽気ラテンホーン！） */
+  _renderTrackSambaCarnival(t, bar, step, s16) {
+    const chord = SCORE_SAMBA_CARNIVAL.chords[bar];
+    const isChorus = bar >= 8;
+    const isClimax = this.bgmMode === 'climax';
+    const isJudge = this.bgmMode === 'judge';
+
+    // サンバ・スルド（拍頭軽め＋裏拍ドーン！の本格カーニバル感）
+    if (step === 0 || step === 8) {
+      this._playTaiko(t, 64, isJudge ? 0.18 : 0.34, this.bgmGain, -0.15);
+      this._playKick(t, isJudge ? 0.18 : 0.34, this.bgmGain);
+    }
+    if (step === 4 || step === 12) {
+      this._playTaiko(t, 82, isJudge ? 0.2 : 0.42, this.bgmGain, 0.15);
+    }
+
+    if (!isJudge) {
+      // アゴゴベルのサンバ名物リズム（高・低2音！）
+      if (step === 0 || step === 3 || step === 6 || step === 10 || step === 12) {
+        const isHigh = step === 0 || step === 6 || step === 12;
+        this._playAgogo(t, isHigh, isChorus ? 0.15 : 0.12, this.bgmGain, 0.38);
+      }
+      // 16分高速シェイカー＆スネアリム
+      this._playHiHat(t, step % 4 === 2 ? 0.09 : 0.045, this.bgmGain, false, -0.35);
+      if (step === 4 || step === 10 || step === 14) {
+        this._playClap(t, isChorus ? 0.15 : 0.1, this.bgmGain);
+      }
+      if (step === 0 && (bar === 0 || bar === 8 || bar === 12)) {
+        this._playCrashCymbal(t, 0.22, this.bgmGain, 1.15);
+      }
+    }
+
+    // サンバベース（1拍目＆裏シンコペーション）
+    if (step === 0 || step === 3 || step === 6 || step === 8 || step === 11 || step === 14) {
+      const mult = step === 6 || step === 14 ? 1.5 : 1.0;
+      this._playBassNote(t, chord.root * mult, s16 * 1.6, isJudge ? 0.16 : 0.28, this.bgmGain, { funky: true });
+    }
+
+    // スティールパン／マリンバ風陽気バッキング
+    if (!isJudge && (step === 0 || step === 3 || step === 6 || step === 10 || step === 12)) {
+      const note = chord.pad[step % chord.pad.length];
+      this._playFMKeys(t, note * 2, s16 * 1.6, 0.095, this.bgmGain, {
+        modRatio: 2.0,
+        modIndex: 2.6,
+        pan: step % 2 === 0 ? -0.45 : 0.45
+      });
+    }
+
+    // 陽気なサンバ・ホーンセクション主旋律
+    if (!isJudge) {
+      const mel = SCORE_SAMBA_CARNIVAL.melody[bar][step];
+      if (mel > 0) {
+        const dur = s16 * Math.max(1.3, this._getHoldSteps(SCORE_SAMBA_CARNIVAL.melody[bar], step) * 0.9);
+        this._playBrassNote(t, mel, dur, isChorus || isClimax ? 0.21 : 0.17, this.bgmGain, {
+          brightness: 4400,
+          pan: 0.15,
+          attack: 0.015
+        });
+        if (isChorus) {
+          this._playMarimba(t, mel, dur, 0.14, this.bgmGain, -0.25);
+        }
+      }
+    }
+  }
+
+  /** 曲9：神秘の水晶ファンタジー（ハープ＆チェレスタ＆フルートの壮大RPG！） */
+  _renderTrackMagicCrystal(t, bar, step, s16) {
+    const chord = SCORE_MAGIC_CRYSTAL.chords[bar];
+    const isChorus = bar >= 8;
+    const isClimax = this.bgmMode === 'climax';
+    const isJudge = this.bgmMode === 'judge';
+
+    // 1. 幻想的で温かなストリングス・クワイアパッド
+    if (step === 0) {
+      this._playWarmPad(t, chord.pad, s16 * 15.5, isChorus || isClimax ? 0.22 : 0.16, this.bgmGain, {
+        brightness: isChorus ? 2350 : 1550
+      });
+    }
+
+    // 2. きらめくハープ16分アルペジオ（ステレオ広がり！）
+    if (!isJudge && step % 2 === 0) {
+      const hf = chord.harp[(step / 2) % 4];
+      const pan = ((step % 8) / 7 - 0.5) * 1.1;
+      this._playHarpPluck(t, hf * (isChorus ? 2 : 1), s16 * 2.4, isChorus ? 0.13 : 0.11, this.bgmGain, pan);
+    }
+
+    // 3. 優しい重低音ベース＆サビのドラマチック・ティンパニ
+    if (step === 0 || step === 8) {
+      this._playBassNote(t, chord.root, s16 * 6.5, isJudge ? 0.14 : 0.25, this.bgmGain);
+    }
+    if (isChorus || isClimax) {
+      if (step === 0 || step === 6 || step === 8 || step === 12) {
+        this._playTimpani(t, chord.root * 2, step === 0 ? 0.34 : 0.22, this.bgmGain, 0.45);
+      }
+      if (!isJudge && step === 0 && (bar === 8 || bar === 12)) {
+        this._playCrashCymbal(t, 0.22, this.bgmGain, 1.5);
+      }
+    } else if (step === 0) {
+      this._playTimpani(t, chord.root * 2, 0.18, this.bgmGain, 0.4);
+    }
+
+    // 4. 澄みわたるフルート＆チェレスタベルの二重奏（サビでホルン追加！）
+    if (!isJudge) {
+      const mel = SCORE_MAGIC_CRYSTAL.melody[bar][step];
+      if (mel > 0) {
+        const dur = s16 * Math.max(1.8, this._getHoldSteps(SCORE_MAGIC_CRYSTAL.melody[bar], step) * 0.96);
+        this._playFlute(t, mel, dur, 0.19, this.bgmGain, 0.14);
+        this._playBellNote(t, mel, dur + 0.25, 0.14, this.bgmGain, -0.22);
+        if (isChorus || isClimax) {
+          this._playBrassNote(t, mel * 0.5, dur, 0.15, this.bgmGain, {
+            brightness: 2100,
+            pan: -0.18,
+            attack: 0.04
+          });
+        }
+      }
+    }
+  }
+
+  /** 曲10：スパイ大作戦・スリル特急（クロマチックベース＆ジャズブラス＆ビブラフォン！） */
+  _renderTrackSpyMission(t, bar, step, s16) {
+    const chord = SCORE_SPY_MISSION.chords[bar];
+    const isChorus = bar >= 8;
+    const isClimax = this.bgmMode === 'climax';
+    const isJudge = this.bgmMode === 'judge';
+
+    // 1. クールなスパイ・ジャズドラム（ライドシンバルの跳ね＋タイトスネア！）
+    if (step === 0 || step === 6 || step === 10) {
+      this._playKick(t, isJudge ? 0.2 : 0.38, this.bgmGain);
+    }
+    if (!isJudge) {
+      if (step === 4 || step === 12) {
+        this._playSnare(t, 0.2, this.bgmGain, true);
+      }
+      if (step === 0 || step === 4 || step === 7 || step === 8 || step === 12 || step === 15) {
+        this._playRide(t, isChorus ? 0.13 : 0.1, this.bgmGain, 0.4);
+      }
+      if (step === 0 && (bar === 0 || bar === 8 || bar === 14)) {
+        this._playCrashCymbal(t, 0.22, this.bgmGain, 1.2);
+      }
+    }
+
+    // 2. スパイ映画の象徴！クロマチック・ウォーキングベース
+    if (step % 4 === 0) {
+      const bf = chord.bassLine[(step / 4) % 4];
+      this._playBassNote(t, bf, s16 * 3.1, isJudge ? 0.18 : 0.32, this.bgmGain, { funky: true });
+    }
+
+    // 3. クールなFMビブラフォンのスリリングな和音コンピング
+    if (!isJudge && (step === 0 || step === 6 || step === 12)) {
+      chord.pad.forEach((f, idx) => {
+        this._playFMKeys(t, f, s16 * 3.0, 0.085, this.bgmGain, {
+          modRatio: 3.0,
+          modIndex: 1.6,
+          pan: ((idx / 3) * 2 - 1) * 0.55
+        });
+      });
+    }
+
+    // 4. サビの緊張ストリングスパッド
+    if ((isChorus || isClimax) && step === 0) {
+      this._playWarmPad(t, chord.pad, s16 * 15.5, 0.16, this.bgmGain, { brightness: 2200 });
+    }
+
+    // 5. 鋭いスタッカート・スパイブラス＆リード
+    if (!isJudge) {
+      const mel = SCORE_SPY_MISSION.melody[bar][step];
+      if (mel > 0) {
+        const dur = s16 * Math.max(1.2, this._getHoldSteps(SCORE_SPY_MISSION.melody[bar], step) * 0.86);
+        this._playBrassNote(t, mel, dur, isChorus || isClimax ? 0.22 : 0.18, this.bgmGain, {
+          brightness: 4500,
+          pan: 0.16,
+          attack: 0.014
+        });
+        this._playBrassNote(t, mel * 0.5, dur, 0.12, this.bgmGain, {
+          brightness: 1900,
+          pan: -0.24,
+          attack: 0.02
+        });
       }
     }
   }

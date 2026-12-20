@@ -79,7 +79,12 @@ export const BGM_TRACKS = [
   { id: 'brass_show', name: '2. ゴージャス・クイズショー', short: '曲2 ショー' },
   { id: 'cyber_rush', name: '3. ネオン・ハイスピード', short: '曲3 ネオン' },
   { id: 'temple_drum', name: '4. 古代遺跡の太鼓と笛', short: '曲4 遺跡' },
-  { id: 'hero_rock', name: '5. 激走！ブラスロック', short: '曲5 ロック' }
+  { id: 'hero_rock', name: '5. 激走！ブラスロック', short: '曲5 ロック' },
+  { id: 'pirate_voyage', name: '6. 海賊船の宝さがし', short: '曲6 海賊' },
+  { id: 'retro_arcade', name: '7. レトロ大冒険チップチューン', short: '曲7 レトロ' },
+  { id: 'samba_carnival', name: '8. サンバ！お祭りトロッコ', short: '曲8 サンバ' },
+  { id: 'magic_crystal', name: '9. 神秘の水晶ファンタジー', short: '曲9 水晶' },
+  { id: 'spy_mission', name: '10. スパイ大作戦・スリル特急', short: '曲10 スパイ' }
 ];
 
 export function getBgmTrackInfo(id) {
