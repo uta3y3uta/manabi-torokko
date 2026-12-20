@@ -66,7 +66,7 @@ class TorokkoApp {
     this.speech.enabled = this.state.settings.speechEnabled;
 
     this.questionsRepo = new QuestionRepository();
-    this.editor = new TeacherEditorManager();
+    this.editor = new TeacherEditorManager(this.questionsRepo);
     this.input = new InputController();
     this.ui = new UIManager(this.state, this.questionsRepo, this.editor);
     this.ui.setDebugVisible(this.debugEnabled);
@@ -209,9 +209,9 @@ class TorokkoApp {
       }
       this.startNewRun();
     };
-    this.ui.callbacks.onOpenEditor = () => {
+    this.ui.callbacks.onOpenEditor = (prefillGrade = null, prefillSubject = null) => {
       this.audio.unlock();
-      this.openEditor();
+      this.openEditor(prefillGrade, prefillSubject);
     };
     this.ui.callbacks.onFinishSelection = () => {
       this.audio.unlock();
@@ -221,6 +221,10 @@ class TorokkoApp {
     this.ui.callbacks.onPlayCustomSet = (customSet) => {
       this.audio.unlock();
       this.activeCustomSet = customSet;
+      if (customSet.grade && customSet.grade !== 'all') {
+        this.state.selection.grade = customSet.grade;
+        this.state.applyGradeDefaults(customSet.grade);
+      }
       this.state.selection.subject = 'custom';
       this.state.selection.customSetId = customSet.id;
       this.state.selection.customTitle = customSet.title;
@@ -231,6 +235,10 @@ class TorokkoApp {
     this.editor.onPlaySet = (customSet) => {
       this.editor.close();
       this.activeCustomSet = customSet;
+      if (customSet.grade && customSet.grade !== 'all') {
+        this.state.selection.grade = customSet.grade;
+        this.state.applyGradeDefaults(customSet.grade);
+      }
       this.state.selection.subject = 'custom';
       this.state.selection.customSetId = customSet.id;
       this.state.selection.customTitle = customSet.title;
@@ -365,7 +373,7 @@ class TorokkoApp {
     }
   }
 
-  openEditor() {
+  openEditor(prefillGrade = null, prefillSubject = null) {
     this.state.paused = false;
     this.speech.cancel();
     this.audio.stopBGM();
@@ -376,7 +384,7 @@ class TorokkoApp {
       this.tracks.initDemoTrack();
     }
     this.state.setPhase(STATES.EDITOR);
-    this.editor.open();
+    this.editor.open(prefillGrade, prefillSubject);
   }
 
   openSelect(step = 1) {

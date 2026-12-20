@@ -58,6 +58,7 @@ export class UIManager {
       selectStepTitle: document.getElementById('select-step-title'),
       selectGrid: document.getElementById('select-grid'),
       selectLevelGuide: document.getElementById('select-level-guide'),
+      selectCustomSection: document.getElementById('select-custom-section'),
 
       debugQScreen: document.getElementById('screen-debug-questions'),
       debugQTableWrap: document.getElementById('debug-q-table-wrap'),
@@ -470,21 +471,36 @@ export class UIManager {
 
     if (step === 4) {
       this.els.selectStepCrumbs.innerHTML =
-        '<span class="crumb-pill is-active">📝 先生の問題セットをえらぶ</span>';
-      this.els.selectStepTitle.textContent = '先生の問題で遊ぶ';
+        '<span class="crumb-pill is-active">📝 オリジナル問題をえらぶ</span>';
+      this.els.selectStepTitle.textContent = 'オリジナル問題で遊ぶ';
       this.els.selectGrid.dataset.cols = 'subjects';
       this.els.selectGrid.innerHTML = '';
       this.els.selectLevelGuide.classList.add('hidden');
+      if (this.els.selectCustomSection) {
+        this.els.selectCustomSection.classList.add('hidden');
+        this.els.selectCustomSection.innerHTML = '';
+      }
 
       const sets = this.editor ? this.editor.getAllSets() : [];
       for (const cs of sets) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn-select-tile';
-        btn.innerHTML = `
-          <span>${cs.title || '無題のセット'}</span>
-          <span class="tile-sub-badge">${cs.questions.length}問</span>
-        `;
+
+        const titleSpan = document.createElement('span');
+        titleSpan.textContent = cs.title || '無題のセット';
+
+        const badge = document.createElement('span');
+        badge.className = 'tile-sub-badge';
+        const scopeLabel = this.editor && this.editor.formatSetScopeLabel
+          ? this.editor.formatSetScopeLabel(cs)
+          : '';
+        badge.textContent = scopeLabel
+          ? `${scopeLabel} ・ ${cs.questions.length}問`
+          : `${cs.questions.length}問`;
+
+        btn.appendChild(titleSpan);
+        btn.appendChild(badge);
         btn.addEventListener('click', () => {
           if (this.callbacks.onPlayCustomSet) this.callbacks.onPlayCustomSet(cs);
         });
@@ -493,9 +509,9 @@ export class UIManager {
 
       const editBtn = document.createElement('button');
       editBtn.type = 'button';
-      editBtn.className = 'btn-select-tile';
+      editBtn.className = 'btn-select-tile btn-select-tile-accent';
       editBtn.innerHTML =
-        '<span>＋ 問題をつくる・編集</span><span class="tile-sub-badge">エディタを開く</span>';
+        '<span>＋ オリジナル問題を追加・編集</span><span class="tile-sub-badge">学年・教科ごとに管理</span>';
       editBtn.addEventListener('click', () => {
         if (this.callbacks.onOpenEditor) this.callbacks.onOpenEditor();
       });
@@ -516,6 +532,10 @@ export class UIManager {
 
     this.els.selectGrid.innerHTML = '';
     this.els.selectLevelGuide.classList.add('hidden');
+    if (this.els.selectCustomSection) {
+      this.els.selectCustomSection.classList.add('hidden');
+      this.els.selectCustomSection.innerHTML = '';
+    }
 
     if (step === 1) {
       this.els.selectStepTitle.textContent = '1. 学年をえらぼう';
@@ -541,17 +561,17 @@ export class UIManager {
         this.els.selectGrid.appendChild(btn);
       }
 
-      // 「先生の問題」タイル
-      const teacherBtn = document.createElement('button');
-      teacherBtn.type = 'button';
-      teacherBtn.className = 'btn-select-tile';
-      if (this.state.selection.subject === 'custom') teacherBtn.classList.add('is-current-choice');
-      teacherBtn.innerHTML =
-        '<span>📝 先生の問題</span><span class="tile-sub-badge">自作セット</span>';
-      teacherBtn.addEventListener('click', () => {
+      // 「オリジナル問題」タイル
+      const customBtn = document.createElement('button');
+      customBtn.type = 'button';
+      customBtn.className = 'btn-select-tile';
+      if (this.state.selection.subject === 'custom') customBtn.classList.add('is-current-choice');
+      customBtn.innerHTML =
+        '<span>📝 オリジナル問題</span><span class="tile-sub-badge">追加・自作セット</span>';
+      customBtn.addEventListener('click', () => {
         this.renderSelectStep(4);
       });
-      this.els.selectGrid.appendChild(teacherBtn);
+      this.els.selectGrid.appendChild(customBtn);
     } else if (step === 2) {
       this.els.selectStepTitle.textContent = `2. 教科をえらぼう（${gLabel}）`;
       this.els.selectGrid.dataset.cols = 'subjects';
@@ -590,6 +610,48 @@ export class UIManager {
         }
         this.els.selectGrid.appendChild(btn);
       }
+
+      // 選んだ学年・教科に紐づくオリジナル問題のクイック起動・追加バー
+      if (this.els.selectCustomSection && this.editor) {
+        const curG = this.state.selection.grade;
+        const curS = this.state.selection.subject;
+        const matched = this.editor.getSetsByScope
+          ? this.editor.getSetsByScope(curG, curS)
+          : [];
+
+        this.els.selectCustomSection.classList.remove('hidden');
+        this.els.selectCustomSection.innerHTML = '';
+
+        const heading = document.createElement('div');
+        heading.className = 'select-custom-head';
+        heading.textContent = `📝 ${gLabel}・${sLabel} のオリジナル問題`;
+        this.els.selectCustomSection.appendChild(heading);
+
+        const row = document.createElement('div');
+        row.className = 'select-custom-row';
+
+        for (const cs of matched) {
+          const playBtn = document.createElement('button');
+          playBtn.type = 'button';
+          playBtn.className = 'btn-secondary btn-sm';
+          playBtn.textContent = `▶ ${cs.title || '無題'}（${cs.questions.length}問）`;
+          playBtn.addEventListener('click', () => {
+            if (this.callbacks.onPlayCustomSet) this.callbacks.onPlayCustomSet(cs);
+          });
+          row.appendChild(playBtn);
+        }
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'btn-ghost btn-sm';
+        addBtn.textContent = `＋ ${gLabel}・${sLabel}にオリジナル問題を追加・修正`;
+        addBtn.addEventListener('click', () => {
+          if (this.callbacks.onOpenEditor) this.callbacks.onOpenEditor(curG, curS);
+        });
+        row.appendChild(addBtn);
+
+        this.els.selectCustomSection.appendChild(row);
+      }
     } else if (step === 3) {
       this.els.selectStepTitle.textContent = `3. 難易度（レベル）をえらぼう（${gLabel}・${sLabel}）`;
       this.els.selectGrid.dataset.cols = 'levels';
@@ -626,6 +688,48 @@ export class UIManager {
           if (this.callbacks.onFinishSelection) this.callbacks.onFinishSelection();
         });
         this.els.selectGrid.appendChild(btn);
+      }
+
+      // 選んだ学年・教科に紐づくオリジナル問題のクイック起動・追加バー
+      if (this.els.selectCustomSection && this.editor) {
+        const curG = this.state.selection.grade;
+        const curS = this.state.selection.subject;
+        const matched = this.editor.getSetsByScope
+          ? this.editor.getSetsByScope(curG, curS)
+          : [];
+
+        this.els.selectCustomSection.classList.remove('hidden');
+        this.els.selectCustomSection.innerHTML = '';
+
+        const heading = document.createElement('div');
+        heading.className = 'select-custom-head';
+        heading.textContent = `📝 ${gLabel}・${sLabel} のオリジナル問題`;
+        this.els.selectCustomSection.appendChild(heading);
+
+        const row = document.createElement('div');
+        row.className = 'select-custom-row';
+
+        for (const cs of matched) {
+          const playBtn = document.createElement('button');
+          playBtn.type = 'button';
+          playBtn.className = 'btn-secondary btn-sm';
+          playBtn.textContent = `▶ ${cs.title || '無題'}（${cs.questions.length}問）`;
+          playBtn.addEventListener('click', () => {
+            if (this.callbacks.onPlayCustomSet) this.callbacks.onPlayCustomSet(cs);
+          });
+          row.appendChild(playBtn);
+        }
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'btn-ghost btn-sm';
+        addBtn.textContent = `＋ ${gLabel}・${sLabel}にオリジナル問題を追加・修正`;
+        addBtn.addEventListener('click', () => {
+          if (this.callbacks.onOpenEditor) this.callbacks.onOpenEditor(curG, curS);
+        });
+        row.appendChild(addBtn);
+
+        this.els.selectCustomSection.appendChild(row);
       }
     }
 

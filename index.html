@@ -40,7 +40,7 @@
           </button>
         </div>
         <div class="title-sub-actions">
-          <button id="btn-title-editor" type="button" class="btn-ghost">📝 先生の問題をつくる・管理</button>
+          <button id="btn-title-editor" type="button" class="btn-ghost">📝 オリジナル問題を追加</button>
           <button id="btn-title-settings" type="button" class="btn-ghost">⚙️ 設定</button>
         </div>
         <div class="title-controls-hint">
@@ -59,6 +59,7 @@
         <h2 id="select-step-title" class="select-step-title">学年をえらぼう</h2>
         <div id="select-grid" class="select-grid"></div>
         <div id="select-level-guide" class="select-level-guide hidden"></div>
+        <div id="select-custom-section" class="select-custom-section hidden"></div>
       </div>
     </section>
 
@@ -266,28 +267,74 @@
       </div>
     </section>
 
-    <!-- 先生用の問題エディタ画面 -->
-    <section id="screen-editor" class="screen-overlay editor-screen hidden" aria-label="先生用の問題エディタ">
+    <!-- オリジナル問題を追加・管理エディタ画面 -->
+    <section id="screen-editor" class="screen-overlay editor-screen hidden" aria-label="オリジナル問題を追加・管理">
       <div class="editor-card">
         <div class="editor-header">
-          <h2>📝 先生の問題エディタ</h2>
+          <div>
+            <h2>📝 オリジナル問題を追加・管理</h2>
+            <p class="editor-header-sub">学年と教科をえらんで，問題の追加・修正・削除やスプレッドシート取り込みができます。</p>
+          </div>
           <div class="editor-header-actions">
-            <button id="btn-editor-play" type="button" class="btn-primary">▶ この問題セットで遊ぶ</button>
+            <button id="btn-editor-play" type="button" class="btn-primary">▶ この問題で遊ぶ</button>
             <button id="btn-editor-close" type="button" class="btn-secondary">とじる</button>
           </div>
         </div>
 
+        <!-- 学年・教科フィルター＆セット選択 -->
+        <div class="editor-scope-panel">
+          <div class="editor-scope-row">
+            <span class="editor-scope-label">① 学年</span>
+            <div id="editor-grade-pills" class="editor-pill-group" role="group" aria-label="学年で絞り込む"></div>
+          </div>
+          <div class="editor-scope-row">
+            <span class="editor-scope-label">② 教科</span>
+            <div id="editor-subject-pills" class="editor-pill-group" role="group" aria-label="教科で絞り込む"></div>
+          </div>
+        </div>
+
         <div class="editor-toolbar">
-          <select id="editor-set-select" aria-label="問題セットの選択"></select>
-          <button id="btn-editor-new" type="button" class="btn-secondary btn-sm">＋ 新規作成</button>
+          <select id="editor-set-select" aria-label="オリジナル問題セットの選択"></select>
+          <button id="btn-editor-new" type="button" class="btn-primary btn-sm">＋ 新しいセット</button>
           <button id="btn-editor-dup" type="button" class="btn-ghost btn-sm">複製</button>
           <button id="btn-editor-del" type="button" class="btn-ghost btn-sm">削除</button>
-          <button id="btn-editor-export-json" type="button" class="btn-secondary btn-sm">JSON書き出し</button>
-          <label class="btn-secondary btn-sm btn-file-label">
-            JSON読み込み
-            <input type="file" id="file-editor-import-json" accept=".json,application/json" class="hidden">
-          </label>
-          <button id="btn-editor-share-url" type="button" class="btn-secondary btn-sm">🔗 共有リンク作成</button>
+          <button id="btn-editor-load-builtin" type="button" class="btn-secondary btn-sm">📚 内蔵問題から取り込む</button>
+          <button id="btn-editor-share-url" type="button" class="btn-secondary btn-sm">🔗 共有リンク</button>
+        </div>
+
+        <!-- 内蔵問題の取り込みパネル（学年・教科を選んで加除修正したいとき用） -->
+        <div id="editor-builtin-wrap" class="editor-builtin-wrap hidden">
+          <div class="editor-builtin-head">
+            <strong id="editor-builtin-title">📚 内蔵問題から取り込んで加除修正</strong>
+            <button id="btn-editor-builtin-close" type="button" class="btn-ghost btn-xs">とじる</button>
+          </div>
+          <div class="editor-builtin-controls">
+            <label>
+              レベル：
+              <select id="editor-builtin-level">
+                <option value="all">すべて（レベル1〜10）</option>
+                <option value="1">レベル 1</option>
+                <option value="2">レベル 2</option>
+                <option value="3">レベル 3</option>
+                <option value="4">レベル 4</option>
+                <option value="5">レベル 5</option>
+                <option value="6">レベル 6</option>
+                <option value="7">レベル 7</option>
+                <option value="8">レベル 8</option>
+                <option value="9">レベル 9</option>
+                <option value="10">レベル 10</option>
+              </select>
+            </label>
+            <label>
+              単元：
+              <select id="editor-builtin-unit">
+                <option value="all">すべての単元</option>
+              </select>
+            </label>
+            <span id="editor-builtin-count" class="editor-builtin-count"></span>
+            <button id="btn-editor-builtin-append" type="button" class="btn-primary btn-sm">今のセットに追加</button>
+            <button id="btn-editor-builtin-newset" type="button" class="btn-secondary btn-sm">新しいセットとして取り込む</button>
+          </div>
         </div>
 
         <div id="editor-share-wrap" class="editor-share-wrap hidden">
@@ -295,23 +342,71 @@
           <button id="btn-editor-copy-share" type="button" class="btn-primary btn-sm">URLをコピー</button>
         </div>
 
-        <div id="editor-status-msg" class="editor-status-msg"></div>
+        <div id="editor-status-msg" class="editor-status-msg" role="status" aria-live="polite"></div>
 
-        <div class="editor-title-row">
-          <label>
-            <span>セット名：</span>
+        <!-- セット情報（セット名・対象学年・対象教科） -->
+        <div class="editor-meta-row">
+          <label class="editor-meta-title">
+            <span>セット名</span>
             <input type="text" id="editor-title-input" maxlength="40" placeholder="例：5年社会 工業地帯まとめ">
+          </label>
+          <label class="editor-meta-select">
+            <span>学年</span>
+            <select id="editor-meta-grade"></select>
+          </label>
+          <label class="editor-meta-select">
+            <span>教科</span>
+            <select id="editor-meta-subject"></select>
           </label>
         </div>
 
-        <details class="editor-tsv-box">
-          <summary>📋 スプレッドシート（Excel / Googleスプレッドシート）からまとめて貼り付けて追加</summary>
-          <div class="editor-tsv-inner">
-            <p>「問題［タブ］正解［タブ］まちがい［タブ］解説（任意）」の並びでコピーし，下に貼り付けてください。</p>
-            <textarea id="editor-tsv-input" rows="3" placeholder="日本で一番長い川は？&#9;{信濃川|しなのがわ}&#9;{利根川|とねがわ}&#9;長さは約367kmです。"></textarea>
-            <button id="btn-editor-import-tsv" type="button" class="btn-secondary btn-sm">貼り付けた表を取り込む</button>
+        <!-- Google スプレッドシート・CSV/TSV・JSON 連携バー -->
+        <div class="editor-sheet-bar">
+          <div class="editor-sheet-bar-main">
+            <span class="editor-sheet-badge">📊 スプレッドシート連携</span>
+            <button id="btn-editor-download-template" type="button" class="btn-template btn-sm">⬇ ひな型をダウンロード (CSV)</button>
+            <label class="btn-secondary btn-sm btn-file-label">
+              📂 CSV / TSV を読み込む
+              <input type="file" id="file-editor-import-sheet" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" class="hidden">
+            </label>
+            <button id="btn-editor-export-csv" type="button" class="btn-ghost btn-sm">📤 今の問題をCSV書き出し</button>
+            <button id="btn-editor-export-json" type="button" class="btn-ghost btn-sm">JSON書き出し</button>
+            <label class="btn-ghost btn-sm btn-file-label">
+              JSON読み込み
+              <input type="file" id="file-editor-import-json" accept=".json,application/json" class="hidden">
+            </label>
           </div>
-        </details>
+
+          <details id="editor-tsv-details" class="editor-tsv-box">
+            <summary>📋 Google スプレッドシートからコピーして貼り付ける / 使い方を見る</summary>
+            <div class="editor-tsv-inner">
+              <ol class="editor-sheet-steps">
+                <li>上の <strong>「⬇ ひな型をダウンロード (CSV)」</strong> を押してファイルを保存します（文字化けしない UTF-8 形式）。</li>
+                <li>Google スプレッドシートで <strong>「ファイル → インポート → アップロード」</strong> からひな型を開き，問題を入力します。</li>
+                <li>入力した範囲をコピーして下に貼り付けるか，<strong>「ファイル → ダウンロード → カンマ区切り形式 (.csv)」</strong> で保存して <strong>「📂 CSV / TSV を読み込む」</strong> から取り込みます。</li>
+              </ol>
+              <p class="editor-sheet-cols-note">列の順番：<code>問題</code> ／ <code>正解（20文字以内）</code> ／ <code>まちがい（20文字以内）</code> ／ <code>解説（任意）</code>（タブ区切り・カンマ区切り両対応）</p>
+              <textarea id="editor-tsv-input" rows="3" placeholder="日本でいちばん長い川は？&#9;{信濃川|しなのがわ}&#9;{利根川|とねがわ}&#9;長さは約367kmです。"></textarea>
+              <div class="editor-tsv-actions">
+                <label class="editor-import-mode">
+                  取り込み方：
+                  <select id="editor-import-mode">
+                    <option value="append">今の問題に追加する</option>
+                    <option value="replace">今の問題を入れ替える（上書き）</option>
+                  </select>
+                </label>
+                <button id="btn-editor-import-tsv" type="button" class="btn-primary btn-sm">貼り付けた表を取り込む</button>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- 問題の検索・一覧バー -->
+        <div class="editor-list-head">
+          <div id="editor-rows-summary" class="editor-rows-summary">全 0 問</div>
+          <input type="search" id="editor-search-input" class="editor-search-input" placeholder="🔍 問題・選択肢・解説を検索して修正…">
+          <button id="btn-editor-add-row-top" type="button" class="btn-primary btn-sm">＋ 1問追加</button>
+        </div>
 
         <div id="editor-rows-container" class="editor-rows-container"></div>
 

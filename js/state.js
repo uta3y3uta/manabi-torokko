@@ -43,7 +43,8 @@ export const SUBJECT_LABELS = {
   sansu: '算数',
   rika: '理科',
   shakai: '社会',
-  custom: '先生の問題'
+  other: 'その他',
+  custom: 'オリジナル問題'
 };
 
 /** 学年ごとの選択可能な教科リスト（1・2年は国語・算数の2つ，3〜6年と大人は4つ） */
@@ -181,8 +182,8 @@ export class GameStateManager {
   getSelectionLabel() {
     if (this.selection.subject === 'custom') {
       return this.selection.customTitle
-        ? `先生の問題・${this.selection.customTitle}`
-        : '先生の問題';
+        ? `オリジナル問題・${this.selection.customTitle}`
+        : 'オリジナル問題';
     }
     const g = GRADE_LABELS[this.selection.grade] || this.selection.grade;
     const s = SUBJECT_LABELS[this.selection.subject] || this.selection.subject;

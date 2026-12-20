@@ -464,18 +464,18 @@ body[data-display="classroom"] .explain-body-text {
   min-height: 1.2em;
 }
 
-/* 先生の問題エディタ */
+/* オリジナル問題エディタ */
 .editor-screen {
   background: rgba(10, 13, 24, 0.92);
   z-index: 60;
 }
 
 .editor-card {
-  width: min(1040px, 96vw);
-  height: 92dvh;
+  width: min(1100px, 97vw);
+  height: 94dvh;
   display: flex;
   flex-direction: column;
-  padding: 20px 24px;
+  padding: 16px 20px;
   background: #171e36;
   border: 3.5px solid var(--border-gold);
   border-radius: 22px;
@@ -486,15 +486,21 @@ body[data-display="classroom"] .explain-body-text {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .editor-header h2 {
   margin: 0;
-  font-size: 1.45rem;
+  font-size: 1.38rem;
   color: #ffe28a;
+}
+
+.editor-header-sub {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: #b9c7ec;
 }
 
 .editor-header-actions {
@@ -502,37 +508,159 @@ body[data-display="classroom"] .explain-body-text {
   gap: 10px;
 }
 
-.editor-toolbar {
+/* 学年・教科ピルバー */
+.editor-scope-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(255, 209, 102, 0.35);
+  border-radius: 14px;
+}
+
+.editor-scope-row {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+}
+
+.editor-scope-label {
+  min-width: 58px;
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #ffd166;
+}
+
+.editor-pill-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.editor-pill {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(15, 20, 38, 0.85);
+  color: #d6e0f8;
+  border: 1.5px solid rgba(143, 164, 216, 0.45);
+  font-size: 0.84rem;
+  font-weight: 800;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.editor-pill:hover {
+  border-color: #ffd166;
+  color: #fff;
+}
+
+.editor-pill.is-active {
+  background: linear-gradient(180deg, #ff9933 0%, #e85d04 100%);
+  color: #fff;
+  border-color: #ffd166;
+}
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
 }
 
 .editor-toolbar select {
   font-family: var(--font-ud);
-  font-size: 0.96rem;
+  font-size: 0.92rem;
   font-weight: 800;
-  padding: 7px 12px;
+  padding: 6px 10px;
   border-radius: 10px;
   background: #0f1426;
   color: #fff;
   border: 1.5px solid #8fa4d8;
-  min-width: 220px;
+  min-width: 240px;
+  flex: 1;
+  max-width: 440px;
+}
+
+.btn-xs {
+  padding: 3px 9px;
+  font-size: 0.8rem;
+  border-radius: 8px;
+}
+
+.btn-template {
+  padding: 7px 13px;
+  background: linear-gradient(180deg, #1b9963 0%, #117a4e 100%);
+  color: #fff;
+  border: 2px solid #7bf1a8;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #0a4d30;
+}
+
+.btn-template:hover {
+  filter: brightness(1.08);
+}
+
+/* 内蔵問題取り込みパネル */
+.editor-builtin-wrap {
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  background: rgba(45, 92, 168, 0.22);
+  border: 2px solid #6ea8fe;
+  border-radius: 12px;
+}
+
+.editor-builtin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #ffe89e;
+  font-size: 0.94rem;
+}
+
+.editor-builtin-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.88rem;
+}
+
+.editor-builtin-controls select {
+  font-family: var(--font-ud);
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #0f1426;
+  color: #fff;
+  border: 1.5px solid #8fa4d8;
+}
+
+.editor-builtin-count {
+  font-weight: 900;
+  color: #7bf1a8;
 }
 
 .editor-share-wrap {
   display: flex;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .editor-share-wrap input {
   flex: 1;
   font-family: Consolas, monospace;
-  font-size: 0.88rem;
-  padding: 7px 10px;
+  font-size: 0.86rem;
+  padding: 6px 10px;
   border-radius: 8px;
   border: 1.5px solid #ffd166;
   background: #0d1120;
@@ -540,10 +668,10 @@ body[data-display="classroom"] .explain-body-text {
 }
 
 .editor-status-msg {
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 700;
   color: #7bf1a8;
-  min-height: 1.3em;
+  min-height: 1.25em;
   margin-bottom: 6px;
 }
 
@@ -551,41 +679,87 @@ body[data-display="classroom"] .explain-body-text {
   color: #ff8fa3;
 }
 
-.editor-title-row {
-  margin-bottom: 10px;
-}
-
-.editor-title-row label {
+.editor-meta-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-weight: 800;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
 }
 
-.editor-title-row input {
-  flex: 1;
-  max-width: 460px;
-  font-family: var(--font-ud);
-  font-size: 1rem;
+.editor-meta-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
   font-weight: 800;
-  padding: 6px 12px;
+  color: #dbe6ff;
+}
+
+.editor-meta-title {
+  flex: 1;
+  min-width: 240px;
+}
+
+.editor-meta-title input {
+  flex: 1;
+  font-family: var(--font-ud);
+  font-size: 0.96rem;
+  font-weight: 800;
+  padding: 5px 10px;
   border-radius: 8px;
   border: 1.5px solid #8fa4d8;
   background: #0f1426;
   color: #fff;
 }
 
-.editor-tsv-box {
-  margin-bottom: 10px;
-  padding: 8px 14px;
-  background: rgba(255, 255, 255, 0.06);
+.editor-meta-select select {
+  font-family: var(--font-ud);
+  font-size: 0.9rem;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1.5px solid #8fa4d8;
+  background: #0f1426;
+  color: #fff;
+}
+
+/* スプレッドシート連携バー */
+.editor-sheet-bar {
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1.5px solid rgba(123, 241, 168, 0.35);
   border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.editor-sheet-bar-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.editor-sheet-badge {
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #7bf1a8;
+  margin-right: 2px;
+}
+
+.editor-tsv-box {
+  padding: 4px 8px;
+  background: rgba(0, 0, 0, 0.22);
+  border-radius: 9px;
 }
 
 .editor-tsv-box summary {
   cursor: pointer;
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   color: #ffd166;
 }
 
@@ -593,41 +767,144 @@ body[data-display="classroom"] .explain-body-text {
   margin-top: 8px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 0.88rem;
+  gap: 6px;
+  font-size: 0.84rem;
 }
 
-.editor-tsv-inner p {
+.editor-sheet-steps {
   margin: 0;
-  color: #d6e0f8;
+  padding-left: 1.4em;
+  color: #e6eeff;
+  line-height: 1.5;
+}
+
+.editor-sheet-cols-note {
+  margin: 0;
+  color: #b9c7ec;
+}
+
+.editor-sheet-cols-note code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffe89e;
 }
 
 .editor-tsv-inner textarea {
   width: 100%;
   font-family: var(--font-ud);
-  font-size: 0.92rem;
-  padding: 8px;
+  font-size: 0.9rem;
+  padding: 7px 9px;
   border-radius: 8px;
   background: #0d1120;
   color: #fff;
   border: 1.5px solid #6c7fa8;
 }
 
+.editor-tsv-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.editor-import-mode {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: #d6e0f8;
+}
+
+.editor-import-mode select {
+  font-family: var(--font-ud);
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #0f1426;
+  color: #fff;
+  border: 1.5px solid #8fa4d8;
+}
+
+/* 問題の検索・件数バー */
+.editor-list-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.editor-rows-summary {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #7bf1a8;
+}
+
+.editor-rows-summary[data-has-error="1"] {
+  color: #ffd166;
+}
+
+.editor-search-input {
+  flex: 1;
+  min-width: 180px;
+  max-width: 340px;
+  margin-left: auto;
+  font-family: var(--font-ud);
+  font-size: 0.88rem;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(143, 164, 216, 0.55);
+  background: #0d1120;
+  color: #fff;
+}
+
 .editor-rows-container {
   flex: 1;
+  min-height: 150px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
   padding-right: 6px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
+}
+
+.ed-empty-box {
+  padding: 24px 18px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px dashed rgba(255, 209, 102, 0.4);
+  border-radius: 16px;
+  color: #d6e0f8;
+}
+
+.ed-empty-title {
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: #ffe28a;
+  margin-bottom: 6px;
+}
+
+.ed-empty-desc {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+}
+
+.ed-empty-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .ed-row-card {
-  padding: 12px 14px;
+  padding: 10px 12px;
   background: rgba(255, 255, 255, 0.06);
   border: 2px solid rgba(255, 255, 255, 0.16);
-  border-radius: 14px;
+  border-radius: 13px;
 }
 
 .ed-row-card.has-error {
@@ -639,8 +916,9 @@ body[data-display="classroom"] .explain-body-text {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
 }
 
 .ed-row-num {
@@ -650,7 +928,7 @@ body[data-display="classroom"] .explain-body-text {
 
 .ed-row-errors {
   flex: 1;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 800;
   color: #ff9ebb;
 }
@@ -659,28 +937,59 @@ body[data-display="classroom"] .explain-body-text {
   color: #7bf1a8;
 }
 
+.ed-row-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.btn-ed-mini {
+  padding: 2px 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2eaff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 7px;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.btn-ed-mini:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .btn-ed-del {
-  padding: 3px 10px;
+  padding: 2px 9px;
   background: rgba(239, 71, 111, 0.2);
   color: #ffb3c6;
   border: 1px solid rgba(239, 71, 111, 0.5);
-  border-radius: 8px;
-  font-size: 0.84rem;
+  border-radius: 7px;
+  font-size: 0.82rem;
   font-weight: 700;
 }
 
 .ed-fields-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px 12px;
+  gap: 7px 10px;
 }
 
 .ed-field {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  font-size: 0.82rem;
+  gap: 2px;
+  font-size: 0.8rem;
   color: #cbd7f8;
+}
+
+.ed-char-count {
+  font-weight: 700;
+  color: #9bb0e2;
+}
+
+.ed-char-count.is-over {
+  color: #ff758f;
+  font-weight: 900;
 }
 
 .ed-field-wide {
@@ -689,8 +998,8 @@ body[data-display="classroom"] .explain-body-text {
 
 .ed-field input {
   font-family: var(--font-ud);
-  font-size: 0.96rem;
-  padding: 6px 10px;
+  font-size: 0.94rem;
+  padding: 5px 9px;
   border-radius: 8px;
   border: 1.5px solid rgba(255, 255, 255, 0.24);
   background: #0d1120;
@@ -700,6 +1009,12 @@ body[data-display="classroom"] .explain-body-text {
 .editor-bottom-bar {
   display: flex;
   justify-content: center;
+}
+
+@media (max-width: 720px) {
+  .ed-fields-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* 3段階選択画面 */
@@ -840,6 +1155,33 @@ body[data-display="classroom"] .explain-body-text {
   font-size: 1.15rem;
   font-weight: 800;
   color: #fff5d1;
+}
+
+.select-custom-section {
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(123, 241, 168, 0.35);
+  border-radius: 14px;
+}
+
+.select-custom-head {
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #7bf1a8;
+  margin-bottom: 8px;
+}
+
+.select-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-select-tile-accent {
+  background: linear-gradient(180deg, #fff1c9 0%, #f5c976 100%);
+  border-color: #d97706;
 }
 
 /* ?debug=questions テーブル */

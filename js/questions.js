@@ -84,7 +84,7 @@ export class QuestionRepository {
             grade: 'custom',
             subject: 'custom',
             level: 1,
-            unit: item.unit || '先生の問題',
+            unit: item.unit || 'オリジナル問題',
             q: item.q,
             correct: item.correct,
             wrong: item.wrong,
