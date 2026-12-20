@@ -197,10 +197,12 @@ class TorokkoApp {
 
     this.ui.callbacks.onOpenSelect = () => {
       this.audio.unlock();
+      this.audio.playSelectClick(0);
       this.openSelect(1);
     };
     this.ui.callbacks.onOpenEditor = (prefillGrade = null, prefillSubject = null) => {
       this.audio.unlock();
+      this.audio.playSelectClick(1);
       this.openEditor(prefillGrade, prefillSubject);
     };
     this.ui.callbacks.onFinishSelection = () => {
@@ -481,7 +483,7 @@ class TorokkoApp {
     this.cart.placeOnFrame(f0, 0.016, 0, this.state.settings.gentleMode);
 
     this.audio.playGateOpen();
-    this.audio.startBGM(118);
+    this.audio.startBGM(122, 'normal');
 
     this.ui.showPlayHUD();
     this.ui.setStageName(STAGE_THEMES.lava_cave.name);
@@ -499,7 +501,9 @@ class TorokkoApp {
 
     const total = this.state.session.questions.length;
     const progress = total > 1 ? qIndex / (total - 1) : 1;
-    this.audio.setBGMBpm(Math.round(118 + progress * 36));
+    const isFinal = qIndex === total - 1;
+    this.audio.setBGMBpm(Math.round(122 + progress * 34));
+    this.audio.setBGMMode(isFinal ? 'climax' : 'quiz');
 
     const themeId = getStageThemeId(qIndex, total);
     this.stages.setTheme(themeId, false);
@@ -706,7 +710,7 @@ class TorokkoApp {
     this.cart.placeOnFrame(fr, 0.016, this.currentSpeed, this.state.settings.gentleMode);
     this.effects.emitWheelSparks(this.cart, 20, 1.2);
     this.audio.playCorrectChime();
-    this.audio.startBGM(124);
+    this.audio.startBGM(126, 'normal');
 
     this.ui.showBanner('✨ 正しいレールから復活！', 'さあ，つぎの分かれ道へ進もう！', 'success');
     this.state.setPhase(STATES.PRACTICE_REVIVE);
@@ -960,6 +964,9 @@ class TorokkoApp {
         this.phaseTimer = 0;
         this.audio.stopDrumRoll();
         const outcome = this.currentQuizSeg.outcome;
+        if (outcome.isCorrect) {
+          this.audio.setBGMMode(isFinalQuestion ? 'climax' : 'normal');
+        }
 
         if (outcome.isBigDrop) {
           this._bigDropStage = 'UPPER';
