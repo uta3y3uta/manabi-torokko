@@ -79,6 +79,9 @@
           <div id="hud-progress-dots" class="hud-progress-dots" aria-label="問題の進みぐあい"></div>
         </div>
         <div class="hud-right-group">
+          <button id="btn-hud-speech" type="button" class="btn-icon" title="問題文の読み上げON/OFFを切り替え">🗣️ 読上OFF</button>
+          <button id="btn-hud-speech-rate" type="button" class="btn-icon btn-icon-compact" title="読み上げスピードを変更">⏩ 1.0x</button>
+          <button id="btn-hud-bgm" type="button" class="btn-icon" title="BGMの曲を切り替え（全5曲）">🎵 曲1 秘境</button>
           <button id="btn-mute" type="button" class="btn-icon" title="音のON/OFF">🔊 音ON</button>
           <button id="btn-fullscreen" type="button" class="btn-icon" title="全画面表示">⛶ 全画面</button>
           <button id="btn-pause" type="button" class="btn-icon" title="一時停止 (Esc)">⏸ 一時停止</button>
@@ -220,6 +223,30 @@
             <span class="set-label">問題文の読み上げ（読了後にカウント開始）</span>
             <input type="checkbox" id="set-speech">
           </label>
+          <label class="set-row">
+            <span class="set-label">読み上げスピード</span>
+            <select id="set-speech-rate">
+              <option value="0.75">0.75倍（ゆっくり）</option>
+              <option value="0.9">0.9倍（ややゆっくり）</option>
+              <option value="1">1.0倍（ふつう）</option>
+              <option value="1.2">1.2倍（ややはやい）</option>
+              <option value="1.4">1.4倍（はやい）</option>
+              <option value="1.6">1.6倍（とてもはやい）</option>
+            </select>
+          </label>
+          <div class="set-row set-row-wide">
+            <label for="set-bgm-track" class="set-label">🎵 BGMの曲（5曲からえらべます）</label>
+            <div class="set-bgm-control">
+              <select id="set-bgm-track">
+                <option value="adventure">1. 黄金の秘境オーケストラ</option>
+                <option value="brass_show">2. ゴージャス・クイズショー</option>
+                <option value="cyber_rush">3. ネオン・ハイスピード</option>
+                <option value="temple_drum">4. 古代遺跡の太鼓と笛</option>
+                <option value="hero_rock">5. 激走！ブラスロック</option>
+              </select>
+              <button id="btn-set-bgm-preview" type="button" class="btn-secondary btn-sm">▶ 試聴</button>
+            </div>
+          </div>
           <label class="set-row">
             <span class="set-label">タブレットの傾き操作</span>
             <input type="checkbox" id="set-tilt">

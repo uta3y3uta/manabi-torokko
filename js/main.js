@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RNG } from './rng.js';
-import { STATES, GameStateManager } from './state.js';
+import { STATES, SPEECH_RATES, BGM_TRACKS, GameStateManager } from './state.js';
 import { StageManager, getStageThemeId, STAGE_THEMES } from './stages.js';
 import { SignboardFactory } from './signboard.js';
 import { TrackManager } from './track.js';
@@ -61,9 +61,11 @@ class TorokkoApp {
     this.audio = new SoundEngine();
     this.audio.setVolume(this.state.settings.volume);
     this.audio.setMuted(this.state.settings.muted);
+    this.audio.setBGMTrack(this.state.settings.bgmTrack);
 
     this.speech = new SpeechManager();
     this.speech.enabled = this.state.settings.speechEnabled;
+    this.speech.setRate(this.state.settings.speechRate);
 
     this.questionsRepo = new QuestionRepository();
     this.editor = new TeacherEditorManager(this.questionsRepo);
@@ -71,6 +73,9 @@ class TorokkoApp {
     this.ui = new UIManager(this.state, this.questionsRepo, this.editor);
     this.ui.setDebugVisible(this.debugEnabled);
     this.ui.updateMuteButton(this.state.settings.muted);
+    this.ui.updateSpeechControls(this.state.settings.speechEnabled, this.state.settings.speechRate);
+    this.ui.updateBgmButton(this.state.settings.bgmTrack);
+    this._isPreviewingBgm = false;
 
     // 進行ランタイム変数
     this.activeCustomSet = null;
@@ -254,8 +259,87 @@ class TorokkoApp {
       this.effects.setQualitySetting(this.state.settings.quality);
       this.audio.setVolume(this.state.settings.volume);
       this.audio.setMuted(this.state.settings.muted);
+      this.audio.setBGMTrack(this.state.settings.bgmTrack);
       this.ui.updateMuteButton(this.state.settings.muted);
       this.speech.enabled = this.state.settings.speechEnabled;
+      this.speech.setRate(this.state.settings.speechRate);
+      this.ui.updateSpeechControls(this.state.settings.speechEnabled, this.state.settings.speechRate);
+      this.ui.updateBgmButton(this.state.settings.bgmTrack);
+    };
+    this.ui.callbacks.onPreviewBgmToggle = () => {
+      this.audio.unlock();
+      this.audio.setBGMTrack(this.state.settings.bgmTrack);
+      if (this._isPreviewingBgm) {
+        this._isPreviewingBgm = false;
+        this.audio.stopBGM();
+        this.ui.setBgmPreviewState(false);
+      } else {
+        this._isPreviewingBgm = true;
+        this.audio.startBGM(0, 'normal');
+        this.ui.setBgmPreviewState(true);
+      }
+    };
+    this.ui.callbacks.onStopBgmPreview = () => {
+      if (this._isPreviewingBgm) {
+        this._isPreviewingBgm = false;
+        // タイトル・選択・エディタ・一時停止中は試聴を止める
+        const nonPlayPhases = [STATES.TITLE, STATES.SELECT, STATES.EDITOR, STATES.SUMMARY, STATES.GAME_OVER];
+        if (nonPlayPhases.includes(this.state.phase)) {
+          this.audio.stopBGM();
+        }
+        this.ui.setBgmPreviewState(false);
+      }
+    };
+    this.ui.callbacks.onToggleSpeech = () => {
+      this.audio.unlock();
+      const next = !this.state.settings.speechEnabled;
+      this.state.settings.speechEnabled = next;
+      this.state.settings.speechOverridden = true;
+      this.speech.enabled = next;
+      this.state.saveSettings();
+      this.ui.updateSpeechControls(next, this.state.settings.speechRate);
+
+      if (!next) {
+        this.speech.cancel();
+        // 読み上げ終了待ちだった場合は即座にカウントダウンへ移行！
+        if (this.state.phase === STATES.APPROACH_QUIZ && !this.choiceLocked) {
+          this._finishSpeechAndStartChoice();
+        }
+      } else if (this.state.phase === STATES.CHOICE_WAIT && !this.choiceLocked) {
+        // 出題中にONにしたら今の問題文をすぐ読み上げる
+        const q = this.state.session.questions[this.state.session.currentIndex];
+        if (q && q.q) {
+          this.speech.speak(q.q);
+        }
+      }
+    };
+    this.ui.callbacks.onCycleSpeechRate = () => {
+      this.audio.unlock();
+      const curRate = Number(this.state.settings.speechRate) || 1.0;
+      const curIdx = SPEECH_RATES.findIndex((r) => Math.abs(r.value - curRate) < 0.01);
+      const nextRate = SPEECH_RATES[(curIdx + 1) % SPEECH_RATES.length].value;
+      this.state.settings.speechRate = nextRate;
+      this.speech.setRate(nextRate);
+      this.state.saveSettings();
+      this.ui.updateSpeechControls(this.state.settings.speechEnabled, nextRate);
+
+      // 読み上げ中なら新しいスピードで読み直す
+      if (this.state.settings.speechEnabled && this.speech.speaking) {
+        const q = this.state.session.questions[this.state.session.currentIndex];
+        if (q && q.q) {
+          const isWaitingApproach = this.state.phase === STATES.APPROACH_QUIZ && !this.choiceLocked;
+          this.speech.speak(q.q, isWaitingApproach ? () => this._finishSpeechAndStartChoice() : undefined);
+        }
+      }
+    };
+    this.ui.callbacks.onCycleBgmTrack = () => {
+      this.audio.unlock();
+      const curIdx = BGM_TRACKS.findIndex((t) => t.id === this.state.settings.bgmTrack);
+      const nextTrack = BGM_TRACKS[(curIdx + 1) % BGM_TRACKS.length];
+      this.state.settings.bgmTrack = nextTrack.id;
+      this.audio.setBGMTrack(nextTrack.id);
+      this.state.saveSettings();
+      this.ui.updateBgmButton(nextTrack.id);
     };
     this.ui.callbacks.onToggleTiltRequest = async (want) => {
       return await this.input.setTiltEnabled(want);
@@ -482,9 +566,12 @@ class TorokkoApp {
     const f0 = this.startSeg.path.getFrameAtDistance(this.pathCursor);
     this.cart.placeOnFrame(f0, 0.016, 0, this.state.settings.gentleMode);
 
+    this.audio.setBGMTrack(this.state.settings.bgmTrack);
     this.audio.playGateOpen();
-    this.audio.startBGM(122, 'normal');
+    this.audio.startBGM(0, 'normal');
 
+    this.ui.updateSpeechControls(this.state.settings.speechEnabled, this.state.settings.speechRate);
+    this.ui.updateBgmButton(this.state.settings.bgmTrack);
     this.ui.showPlayHUD();
     this.ui.setStageName(STAGE_THEMES.lava_cave.name);
     this.ui.showBanner('出発！', 'しっかりつかまって！', 'accent');
@@ -502,7 +589,7 @@ class TorokkoApp {
     const total = this.state.session.questions.length;
     const progress = total > 1 ? qIndex / (total - 1) : 1;
     const isFinal = qIndex === total - 1;
-    this.audio.setBGMBpm(Math.round(122 + progress * 34));
+    this.audio.setBGMProgress(progress);
     this.audio.setBGMMode(isFinal ? 'climax' : 'quiz');
 
     const themeId = getStageThemeId(qIndex, total);
@@ -536,19 +623,22 @@ class TorokkoApp {
 
     if (useSpeech) {
       this.speech.enabled = true;
+      this.speech.setRate(this.state.settings.speechRate);
       this.state.setPhase(STATES.APPROACH_QUIZ);
-      this.speech.speak(q.q, () => {
-        if (this.state.phase === STATES.APPROACH_QUIZ && !this.choiceLocked) {
-          if (this.state.settings.displayMode === 'classroom') {
-            this.ui.setClassroomPromptText('🏃 正しいと思う方に移動しよう！', true);
-          } else {
-            this.ui.setClassroomPromptText('', false);
-          }
-          this.phaseTimer = 0;
-          this.state.setPhase(STATES.CHOICE_WAIT);
-        }
-      });
+      this.speech.speak(q.q, () => this._finishSpeechAndStartChoice());
     } else {
+      this.state.setPhase(STATES.CHOICE_WAIT);
+    }
+  }
+
+  _finishSpeechAndStartChoice() {
+    if (this.state.phase === STATES.APPROACH_QUIZ && !this.choiceLocked) {
+      if (this.state.settings.displayMode === 'classroom') {
+        this.ui.setClassroomPromptText('🏃 正しいと思う方に移動しよう！', true);
+      } else {
+        this.ui.setClassroomPromptText('', false);
+      }
+      this.phaseTimer = 0;
       this.state.setPhase(STATES.CHOICE_WAIT);
     }
   }
@@ -710,7 +800,8 @@ class TorokkoApp {
     this.cart.placeOnFrame(fr, 0.016, this.currentSpeed, this.state.settings.gentleMode);
     this.effects.emitWheelSparks(this.cart, 20, 1.2);
     this.audio.playCorrectChime();
-    this.audio.startBGM(126, 'normal');
+    this.audio.setBGMTrack(this.state.settings.bgmTrack);
+    this.audio.startBGM(0.35, 'normal');
 
     this.ui.showBanner('✨ 正しいレールから復活！', 'さあ，つぎの分かれ道へ進もう！', 'success');
     this.state.setPhase(STATES.PRACTICE_REVIVE);

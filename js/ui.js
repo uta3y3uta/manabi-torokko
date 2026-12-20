@@ -4,6 +4,8 @@ import {
   GRADES_ORDER,
   GRADE_LABELS,
   SUBJECT_LABELS,
+  SPEECH_RATES,
+  getBgmTrackInfo,
   getSubjectsForGrade,
   getLevelGuideText
 } from './state.js';
@@ -38,7 +40,12 @@ export class UIManager {
       onReselect: null,
       onBackToTitle: null,
       onTogglePause: null,
-      onToggleMute: null
+      onToggleMute: null,
+      onToggleSpeech: null,
+      onCycleSpeechRate: null,
+      onCycleBgmTrack: null,
+      onPreviewBgmToggle: null,
+      onStopBgmPreview: null
     };
 
     this.els = {
@@ -64,6 +71,9 @@ export class UIManager {
       hudMetaBadge: document.getElementById('hud-meta-badge'),
       hudStageBadge: document.getElementById('hud-stage-badge'),
       hudProgressDots: document.getElementById('hud-progress-dots'),
+      btnHudSpeech: document.getElementById('btn-hud-speech'),
+      btnHudSpeechRate: document.getElementById('btn-hud-speech-rate'),
+      btnHudBgm: document.getElementById('btn-hud-bgm'),
       btnMute: document.getElementById('btn-mute'),
       btnPause: document.getElementById('btn-pause'),
       btnFullscreen: document.getElementById('btn-fullscreen'),
@@ -111,6 +121,9 @@ export class UIManager {
       setTimeLimit: document.getElementById('set-time-limit'),
       setShowRuby: document.getElementById('set-show-ruby'),
       setSpeech: document.getElementById('set-speech'),
+      setSpeechRate: document.getElementById('set-speech-rate'),
+      setBgmTrack: document.getElementById('set-bgm-track'),
+      btnSetBgmPreview: document.getElementById('btn-set-bgm-preview'),
       setTilt: document.getElementById('set-tilt'),
       setGentle: document.getElementById('set-gentle'),
       setQuality: document.getElementById('set-quality'),
@@ -181,6 +194,24 @@ export class UIManager {
       this.els.btnExplainHideQ.disabled = true;
       this.els.btnExplainHideQ.textContent = '✓ 非表示にしました（設定から戻せます）';
     });
+
+    if (this.els.btnHudSpeech) {
+      this.els.btnHudSpeech.addEventListener('click', () => {
+        if (this.callbacks.onToggleSpeech) this.callbacks.onToggleSpeech();
+      });
+    }
+
+    if (this.els.btnHudSpeechRate) {
+      this.els.btnHudSpeechRate.addEventListener('click', () => {
+        if (this.callbacks.onCycleSpeechRate) this.callbacks.onCycleSpeechRate();
+      });
+    }
+
+    if (this.els.btnHudBgm) {
+      this.els.btnHudBgm.addEventListener('click', () => {
+        if (this.callbacks.onCycleBgmTrack) this.callbacks.onCycleBgmTrack();
+      });
+    }
 
     if (this.els.btnMute) {
       this.els.btnMute.addEventListener('click', () => {
@@ -276,6 +307,23 @@ export class UIManager {
       s.speechOverridden = true;
       notify();
     });
+    if (this.els.setSpeechRate) {
+      this.els.setSpeechRate.addEventListener('change', () => {
+        s.speechRate = Number(this.els.setSpeechRate.value) || 1.0;
+        notify();
+      });
+    }
+    if (this.els.setBgmTrack) {
+      this.els.setBgmTrack.addEventListener('change', () => {
+        s.bgmTrack = this.els.setBgmTrack.value;
+        notify();
+      });
+    }
+    if (this.els.btnSetBgmPreview) {
+      this.els.btnSetBgmPreview.addEventListener('click', () => {
+        if (this.callbacks.onPreviewBgmToggle) this.callbacks.onPreviewBgmToggle();
+      });
+    }
     this.els.setTilt.addEventListener('change', async () => {
       const want = this.els.setTilt.checked;
       if (this.callbacks.onToggleTiltRequest) {
@@ -346,6 +394,8 @@ export class UIManager {
     this.els.setTimeLimit.value = String(s.timeLimitMode);
     this.els.setShowRuby.checked = Boolean(s.showRuby);
     this.els.setSpeech.checked = Boolean(s.speechEnabled);
+    if (this.els.setSpeechRate) this.els.setSpeechRate.value = String(s.speechRate || 1.0);
+    if (this.els.setBgmTrack) this.els.setBgmTrack.value = s.bgmTrack || 'adventure';
     this.els.setTilt.checked = Boolean(s.tiltEnabled);
     this.els.setGentle.checked = Boolean(s.gentleMode);
     this.els.setQuality.value = s.quality;
@@ -358,6 +408,7 @@ export class UIManager {
 
   closeSettings() {
     this.els.settingsOverlay.classList.add('hidden');
+    if (this.callbacks.onStopBgmPreview) this.callbacks.onStopBgmPreview();
     if (!this.els.titleScreen.classList.contains('hidden')) {
       this.showTitle();
     }
@@ -374,12 +425,14 @@ export class UIManager {
   _renderTitleModePills() {
     if (!this.els.titleModePills) return;
     const s = this.state.settings;
+    const trackInfo = getBgmTrackInfo(s.bgmTrack);
     const pills = [
       s.ruleMode === 'practice' ? '🌱 練習モード（復活あり）' : '🔥 チャレンジモード',
       s.displayMode === 'classroom' ? '📺 教室表示（特大文字）' : '💻 ふつう表示',
-      `全${s.questionCount}問`
+      `全${s.questionCount}問`,
+      `🎵 ${trackInfo.short}`
     ];
-    if (s.speechEnabled) pills.push('🔊 読み上げON');
+    if (s.speechEnabled) pills.push(`🗣️ 読み上げON (${Number(s.speechRate || 1).toFixed(2).replace(/0$/, '')}x)`);
     if (s.gentleMode) pills.push('🌿 やさしい演出');
     this.els.titleModePills.innerHTML = pills
       .map((p) => `<span class="mode-pill">${p}</span>`)
@@ -955,6 +1008,32 @@ export class UIManager {
   updateMuteButton(muted) {
     if (!this.els.btnMute) return;
     this.els.btnMute.textContent = muted ? '🔇 音OFF' : '🔊 音ON';
+  }
+
+  updateSpeechControls(enabled, rate = 1.0) {
+    const rateInfo =
+      SPEECH_RATES.find((r) => Math.abs(r.value - Number(rate)) < 0.01) || SPEECH_RATES[2];
+    if (this.els.btnHudSpeech) {
+      this.els.btnHudSpeech.textContent = enabled ? '🗣️ 読上ON' : '🗣️ 読上OFF';
+      this.els.btnHudSpeech.classList.toggle('is-active', Boolean(enabled));
+    }
+    if (this.els.btnHudSpeechRate) {
+      this.els.btnHudSpeechRate.textContent = `⏩ ${rateInfo.short}`;
+      this.els.btnHudSpeechRate.title = `読み上げスピード：${rateInfo.label}（クリックで変更）`;
+      this.els.btnHudSpeechRate.classList.toggle('is-dimmed', !enabled);
+    }
+  }
+
+  updateBgmButton(trackId) {
+    if (!this.els.btnHudBgm) return;
+    const info = getBgmTrackInfo(trackId);
+    this.els.btnHudBgm.textContent = `🎵 ${info.short}`;
+    this.els.btnHudBgm.title = `BGM：${info.name}（クリックで次の曲へ）`;
+  }
+
+  setBgmPreviewState(isPlaying) {
+    if (!this.els.btnSetBgmPreview) return;
+    this.els.btnSetBgmPreview.textContent = isPlaying ? '⏹ 停止' : '▶ 試聴';
   }
 
   updateTimer(remainingSec, totalSec) {

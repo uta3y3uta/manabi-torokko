@@ -65,6 +65,27 @@ export function getLevelGuideText(level) {
   return 'レベル9〜10：発展。知識の組み合わせやひっかけがあり，その学年ではかなり手ごわい';
 }
 
+export const SPEECH_RATES = [
+  { value: 0.75, label: '0.75倍（ゆっくり）', short: '0.75x' },
+  { value: 0.9, label: '0.9倍（ややゆっくり）', short: '0.9x' },
+  { value: 1.0, label: '1.0倍（ふつう）', short: '1.0x' },
+  { value: 1.2, label: '1.2倍（ややはやい）', short: '1.2x' },
+  { value: 1.4, label: '1.4倍（はやい）', short: '1.4x' },
+  { value: 1.6, label: '1.6倍（とてもはやい）', short: '1.6x' }
+];
+
+export const BGM_TRACKS = [
+  { id: 'adventure', name: '1. 黄金の秘境オーケストラ', short: '曲1 秘境' },
+  { id: 'brass_show', name: '2. ゴージャス・クイズショー', short: '曲2 ショー' },
+  { id: 'cyber_rush', name: '3. ネオン・ハイスピード', short: '曲3 ネオン' },
+  { id: 'temple_drum', name: '4. 古代遺跡の太鼓と笛', short: '曲4 遺跡' },
+  { id: 'hero_rock', name: '5. 激走！ブラスロック', short: '曲5 ロック' }
+];
+
+export function getBgmTrackInfo(id) {
+  return BGM_TRACKS.find((t) => t.id === id) || BGM_TRACKS[0];
+}
+
 export function defaultTimeLimitForGrade(grade) {
   if (grade === '1' || grade === '2') return 15;
   if (grade === '3' || grade === '4') return 12;
@@ -86,6 +107,8 @@ export class GameStateManager {
       rubyOverridden: false,
       speechEnabled: false,
       speechOverridden: false,
+      speechRate: 1.0,
+      bgmTrack: 'adventure',
       tiltEnabled: false,
       gentleMode: false,
       quality: 'auto', // 'auto' | 'high' | 'medium' | 'low'

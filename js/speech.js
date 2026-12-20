@@ -138,8 +138,16 @@ export function toSpeechText(input) {
 export class SpeechManager {
   constructor() {
     this.enabled = false;
+    this.rate = 1.0;
     this.speaking = false;
     this._timer = null;
+  }
+
+  setRate(rate) {
+    const n = Number(rate);
+    if (Number.isFinite(n)) {
+      this.rate = Math.max(0.6, Math.min(2.0, n));
+    }
   }
 
   cancel() {
@@ -189,13 +197,14 @@ export class SpeechManager {
     try {
       const utter = new SpeechSynthesisUtterance(speechText);
       utter.lang = 'ja-JP';
-      utter.rate = 1.02;
-      utter.pitch = 1.05;
+      utter.rate = this.rate;
+      utter.pitch = 1.04;
       utter.onend = finish;
       utter.onerror = finish;
 
-      // 安全タイムアウト（文字数×220ms + 2.5秒，最大12秒）
-      const timeoutMs = Math.min(12000, Math.max(2500, speechText.length * 220 + 2500));
+      // 安全タイムアウト（読み上げ速度に応じて調整，最大15秒）
+      const msPerChar = 235 / Math.max(0.6, this.rate);
+      const timeoutMs = Math.min(15000, Math.max(2500, Math.round(speechText.length * msPerChar + 2500)));
       this._timer = setTimeout(finish, timeoutMs);
 
       this.speaking = true;
