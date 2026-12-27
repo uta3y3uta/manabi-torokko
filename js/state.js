@@ -125,6 +125,7 @@ export class GameStateManager {
       grade: '5',
       subject: 'shakai',
       level: 3,
+      stageId: 'lava_cave',
       customSetId: null,
       customTitle: ''
     };

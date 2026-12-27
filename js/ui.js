@@ -1,5 +1,6 @@
 import { formatRichHTML } from './speech.js';
 import { renderMathDiagram } from './math-gen.js';
+import { SELECTABLE_STAGES, getStageInfo } from './stages.js';
 import {
   GRADES_ORDER,
   GRADE_LABELS,
@@ -24,13 +25,15 @@ export class UIManager {
     this.state = stateManager;
     this.repo = questionRepo;
     this.editor = editorManager;
-    this.selectStep = 1; // 1=学年, 2=教科, 3=難易度, 4=先生の問題セット選択
+    this.selectStep = 1; // 1=学年, 2=教科, 3=難易度, 4=ステージ10種, 'custom'=オリジナル問題セット選択
+    this._pendingCustomSet = null;
 
     this.callbacks = {
       onOpenSelect: null,
       onOpenEditor: null,
       onFinishSelection: null,
       onPlayCustomSet: null,
+      onPreviewStage: null,
       onChooseSide: null,
       onExplainNext: null,
       onSettingsChanged: null,
@@ -51,7 +54,6 @@ export class UIManager {
     this.els = {
       titleScreen: document.getElementById('screen-title'),
       appTitleText: document.getElementById('app-title-text'),
-      titleModePills: document.getElementById('title-mode-pills'),
       btnTitleSelect: document.getElementById('btn-title-select'),
       btnTitleEditor: document.getElementById('btn-title-editor'),
       btnTitleSettings: document.getElementById('btn-title-settings'),
@@ -272,7 +274,6 @@ export class UIManager {
     const notify = () => {
       this.state.saveSettings();
       this.syncDisplayModeClass();
-      this._renderTitleModePills();
       if (this.callbacks.onSettingsChanged) this.callbacks.onSettingsChanged();
     };
 
@@ -422,23 +423,6 @@ export class UIManager {
     this.els.setHiddenCountLabel.textContent = `非表示にした問題：${this.state.hiddenQuestionIds.length}件`;
   }
 
-  _renderTitleModePills() {
-    if (!this.els.titleModePills) return;
-    const s = this.state.settings;
-    const trackInfo = getBgmTrackInfo(s.bgmTrack);
-    const pills = [
-      s.ruleMode === 'practice' ? '🌱 練習モード（復活あり）' : '🔥 チャレンジモード',
-      s.displayMode === 'classroom' ? '📺 教室表示（特大文字）' : '💻 ふつう表示',
-      `全${s.questionCount}問`,
-      `🎵 ${trackInfo.short}`
-    ];
-    if (s.speechEnabled) pills.push(`🗣️ 読み上げON (${Number(s.speechRate || 1).toFixed(2).replace(/0$/, '')}x)`);
-    if (s.gentleMode) pills.push('🌿 やさしい演出');
-    this.els.titleModePills.innerHTML = pills
-      .map((p) => `<span class="mode-pill">${p}</span>`)
-      .join('');
-  }
-
   _toggleFullscreen() {
     const doc = document;
     const elem = doc.documentElement;
@@ -457,7 +441,6 @@ export class UIManager {
   showTitle() {
     this.syncDisplayModeClass();
     this.els.appTitleText.textContent = this.state.settings.appTitle;
-    this._renderTitleModePills();
 
     this.els.titleScreen.classList.remove('hidden');
     this.els.selectScreen.classList.add('hidden');
@@ -472,9 +455,10 @@ export class UIManager {
   }
 
   // =========================================================================
-  // 3段階選択画面 ＋「先生の問題」選択
+  // 4段階選択画面（①学年 → ②教科 → ③レベル → ④ステージ10種）＋オリジナル問題
   // =========================================================================
   openSelectScreen(step = 1) {
+    this._pendingCustomSet = null;
     this.els.titleScreen.classList.add('hidden');
     this.els.summaryScreen.classList.add('hidden');
     this.els.explainOverlay.classList.add('hidden');
@@ -484,8 +468,14 @@ export class UIManager {
   }
 
   stepSelectBack() {
-    if (this.selectStep === 4) {
+    if (this.selectStep === 'custom') {
       this.renderSelectStep(1);
+      return true;
+    }
+    if (this.selectStep === 4 && this._pendingCustomSet) {
+      const fromScope = this._pendingCustomSet._fromStep3;
+      this._pendingCustomSet = null;
+      this.renderSelectStep(fromScope ? 3 : 'custom');
       return true;
     }
     if (this.selectStep > 1) {
@@ -501,9 +491,9 @@ export class UIManager {
     const gLabel = GRADE_LABELS[this.state.selection.grade] || '';
     const sLabel = SUBJECT_LABELS[this.state.selection.subject] || '';
 
-    if (step === 4) {
+    if (step === 'custom') {
       this.els.selectStepCrumbs.innerHTML =
-        '<span class="crumb-pill is-active">📝 オリジナル問題をえらぶ</span>';
+        '<span class="crumb-pill is-active">📝 オリジナル問題をえらぶ</span><span>▶</span><span class="crumb-pill">ステージ</span>';
       this.els.selectStepTitle.textContent = 'オリジナル問題で遊ぶ';
       this.els.selectGrid.dataset.cols = 'subjects';
       this.els.selectGrid.innerHTML = '';
@@ -534,7 +524,8 @@ export class UIManager {
         btn.appendChild(titleSpan);
         btn.appendChild(badge);
         btn.addEventListener('click', () => {
-          if (this.callbacks.onPlayCustomSet) this.callbacks.onPlayCustomSet(cs);
+          this._pendingCustomSet = { set: cs, _fromStep3: false };
+          this.renderSelectStep(4);
         });
         this.els.selectGrid.appendChild(btn);
       }
@@ -554,13 +545,23 @@ export class UIManager {
       return;
     }
 
-    this.els.selectStepCrumbs.innerHTML = `
-      <span class="crumb-pill ${step === 1 ? 'is-active' : ''}">① 学年${step > 1 ? `（${gLabel}）` : ''}</span>
-      <span>▶</span>
-      <span class="crumb-pill ${step === 2 ? 'is-active' : ''}">② 教科${step > 2 ? `（${sLabel}）` : ''}</span>
-      <span>▶</span>
-      <span class="crumb-pill ${step === 3 ? 'is-active' : ''}">③ レベル</span>
-    `;
+    if (step === 4 && this._pendingCustomSet) {
+      this.els.selectStepCrumbs.innerHTML = `
+        <span class="crumb-pill">📝 ${this._pendingCustomSet.set.title || 'オリジナル問題'}</span>
+        <span>▶</span>
+        <span class="crumb-pill is-active">ステージをえらぶ</span>
+      `;
+    } else {
+      this.els.selectStepCrumbs.innerHTML = `
+        <span class="crumb-pill ${step === 1 ? 'is-active' : ''}">① 学年${step > 1 ? `（${gLabel}）` : ''}</span>
+        <span>▶</span>
+        <span class="crumb-pill ${step === 2 ? 'is-active' : ''}">② 教科${step > 2 ? `（${sLabel}）` : ''}</span>
+        <span>▶</span>
+        <span class="crumb-pill ${step === 3 ? 'is-active' : ''}">③ レベル${step > 3 ? `（Lv${this.state.selection.level}）` : ''}</span>
+        <span>▶</span>
+        <span class="crumb-pill ${step === 4 ? 'is-active' : ''}">④ ステージ</span>
+      `;
+    }
 
     this.els.selectGrid.innerHTML = '';
     this.els.selectLevelGuide.classList.add('hidden');
@@ -570,6 +571,7 @@ export class UIManager {
     }
 
     if (step === 1) {
+      this._pendingCustomSet = null;
       this.els.selectStepTitle.textContent = '1. 学年をえらぼう';
       this.els.selectGrid.dataset.cols = 'grades';
 
@@ -601,7 +603,7 @@ export class UIManager {
       customBtn.innerHTML =
         '<span>📝 オリジナル問題</span><span class="tile-sub-badge">追加・自作セット</span>';
       customBtn.addEventListener('click', () => {
-        this.renderSelectStep(4);
+        this.renderSelectStep('custom');
       });
       this.els.selectGrid.appendChild(customBtn);
     } else if (step === 2) {
@@ -642,49 +644,8 @@ export class UIManager {
         }
         this.els.selectGrid.appendChild(btn);
       }
-
-      // 選んだ学年・教科に紐づくオリジナル問題のクイック起動・追加バー
-      if (this.els.selectCustomSection && this.editor) {
-        const curG = this.state.selection.grade;
-        const curS = this.state.selection.subject;
-        const matched = this.editor.getSetsByScope
-          ? this.editor.getSetsByScope(curG, curS)
-          : [];
-
-        this.els.selectCustomSection.classList.remove('hidden');
-        this.els.selectCustomSection.innerHTML = '';
-
-        const heading = document.createElement('div');
-        heading.className = 'select-custom-head';
-        heading.textContent = `📝 ${gLabel}・${sLabel} のオリジナル問題`;
-        this.els.selectCustomSection.appendChild(heading);
-
-        const row = document.createElement('div');
-        row.className = 'select-custom-row';
-
-        for (const cs of matched) {
-          const playBtn = document.createElement('button');
-          playBtn.type = 'button';
-          playBtn.className = 'btn-secondary btn-sm';
-          playBtn.textContent = `▶ ${cs.title || '無題'}（${cs.questions.length}問）`;
-          playBtn.addEventListener('click', () => {
-            if (this.callbacks.onPlayCustomSet) this.callbacks.onPlayCustomSet(cs);
-          });
-          row.appendChild(playBtn);
-        }
-
-        const addBtn = document.createElement('button');
-        addBtn.type = 'button';
-        addBtn.className = 'btn-ghost btn-sm';
-        addBtn.textContent = `＋ ${gLabel}・${sLabel}にオリジナル問題を追加・修正`;
-        addBtn.addEventListener('click', () => {
-          if (this.callbacks.onOpenEditor) this.callbacks.onOpenEditor(curG, curS);
-        });
-        row.appendChild(addBtn);
-
-        this.els.selectCustomSection.appendChild(row);
-      }
     } else if (step === 3) {
+      this._pendingCustomSet = null;
       this.els.selectStepTitle.textContent = `3. 難易度（レベル）をえらぼう（${gLabel}・${sLabel}）`;
       this.els.selectGrid.dataset.cols = 'levels';
       this.els.selectLevelGuide.classList.remove('hidden');
@@ -717,7 +678,7 @@ export class UIManager {
         btn.addEventListener('click', () => {
           this.state.selection.level = lv;
           this.state.saveSettings();
-          if (this.callbacks.onFinishSelection) this.callbacks.onFinishSelection();
+          this.renderSelectStep(4);
         });
         this.els.selectGrid.appendChild(btn);
       }
@@ -747,7 +708,8 @@ export class UIManager {
           playBtn.className = 'btn-secondary btn-sm';
           playBtn.textContent = `▶ ${cs.title || '無題'}（${cs.questions.length}問）`;
           playBtn.addEventListener('click', () => {
-            if (this.callbacks.onPlayCustomSet) this.callbacks.onPlayCustomSet(cs);
+            this._pendingCustomSet = { set: cs, _fromStep3: true };
+            this.renderSelectStep(4);
           });
           row.appendChild(playBtn);
         }
@@ -760,6 +722,79 @@ export class UIManager {
           if (this.callbacks.onOpenEditor) this.callbacks.onOpenEditor(curG, curS);
         });
         row.appendChild(addBtn);
+
+        this.els.selectCustomSection.appendChild(row);
+      }
+    } else if (step === 4) {
+      const pending = this._pendingCustomSet;
+      this.els.selectStepTitle.textContent = pending
+        ? `ステージをえらぼう（${pending.set.title || 'オリジナル問題'}）`
+        : `4. ステージをえらぼう（${gLabel}・${sLabel}・レベル${this.state.selection.level}）`;
+      this.els.selectGrid.dataset.cols = 'stages';
+      this.els.selectLevelGuide.classList.remove('hidden');
+
+      const curStageId = this.state.selection.stageId || 'lava_cave';
+      const curInfo = getStageInfo(curStageId);
+      this.els.selectLevelGuide.textContent = `${curInfo.icon} ${curInfo.name}：${curInfo.desc}`;
+
+      const launchWithStage = (stageId) => {
+        this.state.selection.stageId = stageId;
+        this.state.saveSettings();
+        if (pending && this.callbacks.onPlayCustomSet) {
+          const chosenSet = pending.set;
+          this._pendingCustomSet = null;
+          this.callbacks.onPlayCustomSet(chosenSet);
+        } else if (this.callbacks.onFinishSelection) {
+          this.callbacks.onFinishSelection();
+        }
+      };
+
+      const previewStage = (el, info) => {
+        this.els.selectGrid
+          .querySelectorAll('.btn-select-tile.is-current-choice')
+          .forEach((b) => b.classList.remove('is-current-choice'));
+        if (el) el.classList.add('is-current-choice');
+        this.els.selectLevelGuide.textContent = `${info.icon} ${info.name}：${info.desc}`;
+        if (this.callbacks.onPreviewStage) {
+          this.callbacks.onPreviewStage(info.id);
+        }
+      };
+
+      SELECTABLE_STAGES.forEach((st, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-select-tile btn-stage-tile';
+        btn.style.setProperty('--stage-accent', st.accent);
+        if (curStageId === st.id) btn.classList.add('is-current-choice');
+        btn.innerHTML = `
+          <span class="stage-tile-num">${idx + 1}</span>
+          <span class="stage-tile-icon">${st.icon}</span>
+          <span class="stage-tile-name">${st.name}</span>
+        `;
+        btn.addEventListener('focus', () => previewStage(btn, st));
+        btn.addEventListener('mouseenter', () => previewStage(btn, st));
+        btn.addEventListener('click', () => launchWithStage(st.id));
+        this.els.selectGrid.appendChild(btn);
+      });
+
+      // 「おまかせ冒険ツアー」も選べるように下部へ配置
+      if (this.els.selectCustomSection) {
+        const tourInfo = getStageInfo('tour');
+        this.els.selectCustomSection.classList.remove('hidden');
+        this.els.selectCustomSection.innerHTML = '';
+
+        const row = document.createElement('div');
+        row.className = 'select-tour-row';
+
+        const tourBtn = document.createElement('button');
+        tourBtn.type = 'button';
+        tourBtn.className = 'btn-secondary select-tour-btn';
+        if (curStageId === 'tour') tourBtn.classList.add('is-current-choice');
+        tourBtn.textContent = '🎲 おまかせ冒険ツアー（問題ごとにいろんなステージへワープ！）';
+        tourBtn.addEventListener('focus', () => previewStage(null, tourInfo));
+        tourBtn.addEventListener('mouseenter', () => previewStage(null, tourInfo));
+        tourBtn.addEventListener('click', () => launchWithStage('tour'));
+        row.appendChild(tourBtn);
 
         this.els.selectCustomSection.appendChild(row);
       }
@@ -778,7 +813,7 @@ export class UIManager {
 
     if (!this.els.selectScreen.classList.contains('hidden')) {
       container = this.els.selectGrid;
-      cols = this.selectStep === 3 ? 5 : this.selectStep === 1 ? 4 : 2;
+      cols = this.selectStep === 3 || this.selectStep === 4 ? 5 : this.selectStep === 1 ? 4 : 2;
     } else if (!this.els.titleScreen.classList.contains('hidden')) {
       container = this.els.titleScreen.querySelector('.title-card');
       cols = 2;

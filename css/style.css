@@ -1094,8 +1094,59 @@ body[data-display="classroom"] .explain-body-text {
   grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
 }
 
-.select-grid[data-cols="levels"] {
+.select-grid[data-cols="levels"],
+.select-grid[data-cols="stages"] {
   grid-template-columns: repeat(5, 1fr);
+}
+
+.btn-stage-tile {
+  min-height: 102px;
+  padding: 12px 8px;
+  border-top: 6px solid var(--stage-accent, var(--border-wood));
+  gap: 5px;
+}
+
+.stage-tile-num {
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: rgba(45, 31, 14, 0.55);
+}
+
+.stage-tile-icon {
+  font-size: 1.95rem;
+  line-height: 1;
+}
+
+.stage-tile-name {
+  font-size: 0.96rem;
+  line-height: 1.25;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.select-tour-row {
+  display: flex;
+  justify-content: center;
+}
+
+.select-tour-btn {
+  width: 100%;
+  font-size: 1rem;
+  padding: 10px 16px;
+}
+
+.select-tour-btn.is-current-choice {
+  border-color: #ffd166;
+  box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.45);
+}
+
+@media (max-width: 780px) {
+  .select-grid[data-cols="stages"] {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .btn-select-tile {

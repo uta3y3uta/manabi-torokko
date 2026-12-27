@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getStageThemeId, STAGE_THEMES } from './stages.js';
+import { resolveStageThemeId, STAGE_THEMES } from './stages.js';
 
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 
@@ -335,10 +335,14 @@ export class TrackManager {
 
   /**
    * スタート下り坂セグメントを生成して先頭に追加
-   * 門が開き，急勾配(-21m)を一気に駆け下りる導入コース
+   * 門が開き，選んだステージの絶景の中へ急勾配(-21m)を一気に駆け下りる導入コース
    */
-  createStartSegment() {
+  createStartSegment(themeId = 'lava_cave') {
     this.clearAll();
+    const theme = STAGE_THEMES[themeId] || STAGE_THEMES.lava_cave;
+    const wallMode = theme.wallMode || 'cave';
+    const wallMat = this.stages.getWallMaterialForTheme(theme.id);
+
     const p0 = new THREE.Vector3(0, 22, 0);
     const pGate = new THREE.Vector3(0, 21.6, -10);
     const pDropMid = new THREE.Vector3(4.5, 9.5, -42);
@@ -352,30 +356,51 @@ export class TrackManager {
     ]);
 
     const group = new THREE.Group();
-    this._buildTrackMesh(group, path, { trestle: true });
+    this._buildTrackMesh(group, path, { trestle: theme.id !== 'space_galaxy' });
 
     const frames = path.sampleFrames(2.4);
-    // 前半は坑道トンネル，下り坂の中盤は大空洞＋眼下の溶岩川！
-    const upperCave = this.stages.createCaveTube(frames.slice(0, 10), {
-      radiusX: 5.8,
-      radiusY: 5.0,
-      seedOffset: 3
-    });
-    if (upperCave) group.add(upperCave);
+    if (wallMode === 'cave') {
+      const upperCave = this.stages.createCaveTube(frames.slice(0, 10), {
+        radiusX: 5.8,
+        radiusY: 5.0,
+        wallMaterial: wallMat,
+        seedOffset: 3
+      });
+      if (upperCave) group.add(upperCave);
 
-    const cavern = this.stages.createCaveTube(frames.slice(9), {
-      radiusX: 13.5,
-      radiusY: 11.5,
-      floorY: -13.0,
-      noiseAmp: 1.5,
-      seedOffset: 27
-    });
-    if (cavern) group.add(cavern);
+      const cavern = this.stages.createCaveTube(frames.slice(9), {
+        radiusX: 13.5,
+        radiusY: 11.5,
+        floorY: -13.0,
+        noiseAmp: 1.5,
+        wallMaterial: wallMat,
+        seedOffset: 27
+      });
+      if (cavern) group.add(cavern);
 
-    const lava = this.stages.createLavaStream(pDropMid, 32, 68, -11.5);
-    group.add(lava);
-
-    this.stages.populateTorches(group, frames, 4, 4.3);
+      if (theme.id === 'lava_cave') {
+        const lava = this.stages.createLavaStream(pDropMid, 32, 68, -11.5, false);
+        group.add(lava);
+      } else if (theme.id === 'underground_lake') {
+        const water = this.stages.createLavaStream(pDropMid, 32, 68, -11.5, true);
+        group.add(water);
+      }
+      this.stages.decorateBiomeSegment(group, frames, theme.id, 4.5);
+    } else if (wallMode === 'valley') {
+      const valley = this.stages.createCaveTube(frames, {
+        radiusX: 14.5,
+        radiusY: 11.5,
+        floorY: -14.0,
+        openTop: true,
+        wallMaterial: wallMat,
+        seedOffset: 27
+      });
+      if (valley) group.add(valley);
+      this.stages.decorateBiomeSegment(group, frames, theme.id, 4.8);
+    } else {
+      // 完全屋外（青空・雪山・桜千本鳥居・ジャングル・海上・未来都市・宇宙）
+      this.stages.decorateBiomeSegment(group, frames, theme.id, 4.8);
+    }
 
     // スタート門（s = 7.5m 地点）
     const gateFrame = path.getFrameAtDistance(7.5);
@@ -387,6 +412,7 @@ export class TrackManager {
     const endFrame = path.getFrameAtDistance(path.totalLength);
     const seg = {
       type: 'START',
+      themeId: theme.id,
       path,
       group,
       gate,
@@ -409,10 +435,12 @@ export class TrackManager {
     correctSide,
     showRuby = true,
     qIndex = 0,
-    totalQuestions = 5
+    totalQuestions = 5,
+    selectedStageId = 'lava_cave'
   ) {
-    const themeId = getStageThemeId(qIndex, totalQuestions);
+    const themeId = resolveStageThemeId(selectedStageId, qIndex, totalQuestions);
     const theme = STAGE_THEMES[themeId] || STAGE_THEMES.lava_cave;
+    const wallMode = theme.wallMode || 'cave';
     const isOpenSky = Boolean(theme.openSky);
     const wallMat = this.stages.getWallMaterialForTheme(themeId);
 
@@ -426,28 +454,30 @@ export class TrackManager {
       { pos: approachEnd, dir: d0, roll: 0 }
     ]);
 
-    this._buildTrackMesh(group, approachPath, { trestle: isOpenSky });
+    this._buildTrackMesh(group, approachPath, { trestle: Boolean(theme.trestle) });
     const appFrames = approachPath.sampleFrames(2.5);
-    const hallEndFrame = {
-      ...approachPath.getFrameAtDistance(approachPath.totalLength),
-      pos: approachEnd.clone().addScaledVector(d0, 12.5)
-    };
-    const hallMidFrame = {
-      ...approachPath.getFrameAtDistance(approachPath.totalLength),
-      pos: approachEnd.clone().addScaledVector(d0, 6.2)
-    };
-    const cavernFrames = [...appFrames, hallMidFrame, hallEndFrame];
-    const appCave = this._createWidenCave(
-      cavernFrames,
-      isOpenSky ? 11.5 : 6.6,
-      isOpenSky ? 9.0 : 5.8,
-      16.2,
-      10.4,
-      qIndex * 41 + 5,
-      isOpenSky,
-      wallMat
-    );
-    if (appCave) group.add(appCave);
+    if (wallMode !== 'none') {
+      const hallEndFrame = {
+        ...approachPath.getFrameAtDistance(approachPath.totalLength),
+        pos: approachEnd.clone().addScaledVector(d0, 12.5)
+      };
+      const hallMidFrame = {
+        ...approachPath.getFrameAtDistance(approachPath.totalLength),
+        pos: approachEnd.clone().addScaledVector(d0, 6.2)
+      };
+      const cavernFrames = [...appFrames, hallMidFrame, hallEndFrame];
+      const appCave = this._createWidenCave(
+        cavernFrames,
+        isOpenSky ? 11.5 : 6.6,
+        isOpenSky ? 9.0 : 5.8,
+        16.2,
+        10.4,
+        qIndex * 41 + 5,
+        isOpenSky,
+        wallMat
+      );
+      if (appCave) group.add(appCave);
+    }
     this.stages.decorateBiomeSegment(group, appFrames.slice(0, -1), themeId, 4.7);
 
     // 分岐ホールの看板付近を明るく照らすスポットPointLight
@@ -543,7 +573,7 @@ export class TrackManager {
     // 分岐の中央奥（看板より後ろの左右トンネルの間）を塞ぐスリムな岩柱
     const dividerGeo = new THREE.DodecahedronGeometry(3.2, 1);
     dividerGeo.scale(0.58, 1.7, 1.5);
-    const divider = new THREE.Mesh(dividerGeo, this.stages.materials.caveWall);
+    const divider = new THREE.Mesh(dividerGeo, wallMat);
     divider.position
       .copy(forkFrame.pos)
       .addScaledVector(d0, 17.5)
@@ -623,25 +653,32 @@ export class TrackManager {
         .addScaledVector(d0, landHoriz)
         .add(new THREE.Vector3(0, landDy, 0));
 
-      // 巨大な地底湖ドーム空間を生成
-      const cavernEndPos = cliffPos
-        .clone()
-        .addScaledVector(d0, 44)
-        .add(new THREE.Vector3(0, -16, 0));
-      const domeFrames = [
-        upperPath.getFrameAtDistance(0),
-        upperPath.getFrameAtDistance(10.5),
-        { ...upperPath.getFrameAtDistance(10.5), pos: landPos.clone().add(new THREE.Vector3(0, 6, 0)) },
-        { ...upperPath.getFrameAtDistance(10.5), pos: cavernEndPos.clone().add(new THREE.Vector3(0, 4, 0)) }
-      ];
-      const dropCavern = this.stages.createCaveTube(domeFrames, {
-        radiusX: 16.5,
-        radiusY: 18.0,
-        floorY: isCorrect ? -10.5 : -42.0,
-        openBottom: !isCorrect,
-        seedOffset: 151
-      });
-      if (dropCavern) outcomeGroup.add(dropCavern);
+      const dropThemeId = quizSeg.themeId || 'lava_cave';
+      const dropTheme = STAGE_THEMES[dropThemeId] || STAGE_THEMES.lava_cave;
+      const dropWallMode = dropTheme.wallMode || 'cave';
+
+      if (dropWallMode === 'cave') {
+        // 洞窟系：巨大な地底湖ドーム空間を生成
+        const cavernEndPos = cliffPos
+          .clone()
+          .addScaledVector(d0, 44)
+          .add(new THREE.Vector3(0, -16, 0));
+        const domeFrames = [
+          upperPath.getFrameAtDistance(0),
+          upperPath.getFrameAtDistance(10.5),
+          { ...upperPath.getFrameAtDistance(10.5), pos: landPos.clone().add(new THREE.Vector3(0, 6, 0)) },
+          { ...upperPath.getFrameAtDistance(10.5), pos: cavernEndPos.clone().add(new THREE.Vector3(0, 4, 0)) }
+        ];
+        const dropCavern = this.stages.createCaveTube(domeFrames, {
+          radiusX: 16.5,
+          radiusY: 18.0,
+          floorY: isCorrect ? -10.5 : -42.0,
+          openBottom: !isCorrect,
+          wallMaterial: this.stages.getWallMaterialForTheme(dropThemeId),
+          seedOffset: 151
+        });
+        if (dropCavern) outcomeGroup.add(dropCavern);
+      }
 
       // エメラルドブルーに光る地底湖の水面とライト
       const waterMat = new THREE.MeshStandardMaterial({
@@ -722,9 +759,13 @@ export class TrackManager {
           { pos: lowerEndPos, dir: dEnd, roll: 0 }
         ]);
 
-        this._buildTrackMesh(outcomeGroup, lowerPath, { trestle: true });
+        this._buildTrackMesh(outcomeGroup, lowerPath, { trestle: dropThemeId !== 'space_galaxy' });
         const lFrames = lowerPath.sampleFrames(2.5);
-        this.stages.populateTorches(outcomeGroup, lFrames, 3, 5.4);
+        if (dropWallMode === 'cave') {
+          this.stages.populateTorches(outcomeGroup, lFrames, 3, 5.4);
+        } else {
+          this.stages.decorateBiomeSegment(outcomeGroup, lFrames, dropThemeId, 5.2);
+        }
 
         const ef = lowerPath.getFrameAtDistance(lowerPath.totalLength);
         endPos = ef.pos.clone();
@@ -803,20 +844,24 @@ export class TrackManager {
       const path = new HermitePath(waypoints);
 
       const themeId = quizSeg.themeId || 'lava_cave';
-      const isOpenSky = Boolean(STAGE_THEMES[themeId] && STAGE_THEMES[themeId].openSky);
+      const theme = STAGE_THEMES[themeId] || STAGE_THEMES.lava_cave;
+      const wallMode = theme.wallMode || 'cave';
+      const isOpenSky = Boolean(theme.openSky);
       const wallMat = this.stages.getWallMaterialForTheme(themeId);
 
-      this._buildTrackMesh(outcomeGroup, path, { trestle: true });
+      this._buildTrackMesh(outcomeGroup, path, { trestle: themeId !== 'space_galaxy' });
       const frames = path.sampleFrames(2.4);
-      const cave = this.stages.createCaveTube(frames, {
-        radiusX: isOpenSky ? 13.5 : 7.4,
-        radiusY: isOpenSky ? 11.0 : 6.4,
-        floorY: -9.5,
-        openTop: isOpenSky,
-        wallMaterial: wallMat,
-        seedOffset: quizSeg.qIndex * 31 + 11
-      });
-      if (cave) outcomeGroup.add(cave);
+      if (wallMode !== 'none') {
+        const cave = this.stages.createCaveTube(frames, {
+          radiusX: isOpenSky ? 13.5 : 7.4,
+          radiusY: isOpenSky ? 11.0 : 6.4,
+          floorY: -9.5,
+          openTop: isOpenSky,
+          wallMaterial: wallMat,
+          seedOffset: quizSeg.qIndex * 31 + 11
+        });
+        if (cave) outcomeGroup.add(cave);
+      }
       this.stages.decorateBiomeSegment(outcomeGroup, frames, themeId, 5.2);
 
       if (themeId === 'underground_lake') {
@@ -870,35 +915,49 @@ export class TrackManager {
         brokenEnd: true
       });
 
-      // 断崖の大空間（足元が深く抜けた奈落ドーム）
+      const fallThemeId = quizSeg.themeId || 'lava_cave';
+      const fallTheme = STAGE_THEMES[fallThemeId] || STAGE_THEMES.lava_cave;
+      const fallWallMode = fallTheme.wallMode || 'cave';
+
+      // 断崖の大空間（洞窟系は奈落ドーム＋溶岩，屋外系は壁なしの開放空間から落下！）
       const abyssPos = endPos.clone().addScaledVector(d0, 12);
-      const abyssFrames = [
-        path.getFrameAtDistance(0),
-        path.getFrameAtDistance(6.5),
-        path.getFrameAtDistance(13.5),
-        {
-          ...path.getFrameAtDistance(13.5),
-          pos: abyssPos
-        },
-        {
-          ...path.getFrameAtDistance(13.5),
-          pos: abyssPos.clone().addScaledVector(d0, 16)
-        }
-      ];
-      const abyssCave = this.stages.createCaveTube(abyssFrames, {
-        radiusX: 13.0,
-        radiusY: 14.0,
-        floorY: -45.0,
-        openBottom: true,
-        seedOffset: 77
-      });
-      if (abyssCave) outcomeGroup.add(abyssCave);
+      if (fallWallMode === 'cave') {
+        const abyssFrames = [
+          path.getFrameAtDistance(0),
+          path.getFrameAtDistance(6.5),
+          path.getFrameAtDistance(13.5),
+          {
+            ...path.getFrameAtDistance(13.5),
+            pos: abyssPos
+          },
+          {
+            ...path.getFrameAtDistance(13.5),
+            pos: abyssPos.clone().addScaledVector(d0, 16)
+          }
+        ];
+        const abyssCave = this.stages.createCaveTube(abyssFrames, {
+          radiusX: 13.0,
+          radiusY: 14.0,
+          floorY: -45.0,
+          openBottom: true,
+          wallMaterial: this.stages.getWallMaterialForTheme(fallThemeId),
+          seedOffset: 77
+        });
+        if (abyssCave) outcomeGroup.add(abyssCave);
 
-      // 遥か眼下に赤い溶岩の照り返しとライトを置いて，落下するトロッコのシルエットをドラマチックに照らす
-      const deepLava = this.stages.createLavaStream(abyssPos, 32, 40, -28);
-      outcomeGroup.add(deepLava);
+        const deepLava = this.stages.createLavaStream(abyssPos, 32, 40, -28);
+        outcomeGroup.add(deepLava);
+      } else {
+        const dropDecorFrames = path.sampleFrames(2.5);
+        this.stages.decorateBiomeSegment(outcomeGroup, dropDecorFrames, fallThemeId, 5.2);
+      }
 
-      const abyssGlow = new THREE.PointLight(0xff5a1f, 75, 55, 1.25);
+      const abyssGlow = new THREE.PointLight(
+        fallWallMode === 'cave' ? 0xff5a1f : fallTheme.rimColor,
+        70,
+        55,
+        1.25
+      );
       abyssGlow.position.copy(abyssPos).add(new THREE.Vector3(0, -10, 0));
       outcomeGroup.add(abyssGlow);
 
@@ -923,7 +982,7 @@ export class TrackManager {
   /**
    * 全問正解後の「宝の部屋」ゴールセグメントを生成
    */
-  createGoalSegment(fromPos, fromYaw) {
+  createGoalSegment(fromPos, fromYaw, themeId = 'ancient_temple') {
     const group = new THREE.Group();
     const d0 = dirFromAngles(fromYaw, 0);
     const endPos = fromPos.clone().addScaledVector(d0, 36);
@@ -933,16 +992,22 @@ export class TrackManager {
       { pos: endPos, dir: d0, roll: 0 }
     ]);
 
-    this._buildTrackMesh(group, path, { trestle: false });
+    const theme = STAGE_THEMES[themeId] || STAGE_THEMES.ancient_temple;
+    const wallMode = theme.wallMode || 'cave';
+
+    this._buildTrackMesh(group, path, { trestle: Boolean(theme.trestle) });
     const appFrames = path.sampleFrames(2.4);
-    const tunnel = this.stages.createCaveTube(appFrames.slice(0, -4), {
-      radiusX: 6.6,
-      radiusY: 6.0,
-      wallMaterial: this.stages.materials.templeStone,
-      seedOffset: 108
-    });
-    if (tunnel) group.add(tunnel);
-    this.stages.decorateBiomeSegment(group, appFrames.slice(0, -4), 'ancient_temple', 4.8);
+    if (wallMode !== 'none') {
+      const tunnel = this.stages.createCaveTube(appFrames.slice(0, -4), {
+        radiusX: wallMode === 'valley' ? 12.0 : 6.6,
+        radiusY: wallMode === 'valley' ? 9.5 : 6.0,
+        openTop: wallMode === 'valley',
+        wallMaterial: this.stages.getWallMaterialForTheme(theme.id),
+        seedOffset: 108
+      });
+      if (tunnel) group.add(tunnel);
+    }
+    this.stages.decorateBiomeSegment(group, appFrames.slice(0, -4), theme.id, 4.8);
 
     const endFrame = path.getFrameAtDistance(path.totalLength);
     const treasureRoom = this.stages.createTreasureRoom(endFrame);

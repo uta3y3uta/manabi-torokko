@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RNG } from './rng.js';
 import { STATES, SPEECH_RATES, BGM_TRACKS, GameStateManager } from './state.js';
-import { StageManager, getStageThemeId, STAGE_THEMES } from './stages.js';
+import { StageManager, resolveStageThemeId, STAGE_THEMES } from './stages.js';
 import { SignboardFactory } from './signboard.js';
 import { TrackManager } from './track.js';
 import { MineCart } from './cart.js';
@@ -45,6 +45,10 @@ class TorokkoApp {
     }
     if (this.params.get('display') === 'classroom' || this.params.get('display') === 'normal') {
       this.state.settings.displayMode = this.params.get('display');
+    }
+    const urlStage = this.params.get('stage');
+    if (urlStage && (urlStage === 'tour' || STAGE_THEMES[urlStage])) {
+      this.state.selection.stageId = urlStage;
     }
 
     this._initRenderer();
@@ -214,6 +218,13 @@ class TorokkoApp {
       this.audio.unlock();
       this.activeCustomSet = null;
       this.startNewRun();
+    };
+    this.ui.callbacks.onPreviewStage = (stageId) => {
+      const previewId = stageId === 'tour' ? 'sky_clouds' : stageId;
+      if (STAGE_THEMES[previewId]) {
+        this.stages.setTheme(previewId, false);
+        this.effects.setThemeParticles(previewId);
+      }
     };
     this.ui.callbacks.onPlayCustomSet = (customSet) => {
       this.audio.unlock();
@@ -544,9 +555,11 @@ class TorokkoApp {
     this.cart.resetPhysics();
     this.cameraRig.setFirstPerson();
 
-    this.stages.setTheme('lava_cave', true);
-    this.effects.setThemeParticles('lava_cave');
-    this.startSeg = this.tracks.createStartSegment();
+    const selectedStageId = this.state.selection.stageId || 'lava_cave';
+    const firstThemeId = resolveStageThemeId(selectedStageId, 0, count);
+    this.stages.setTheme(firstThemeId, true);
+    this.effects.setThemeParticles(firstThemeId);
+    this.startSeg = this.tracks.createStartSegment(firstThemeId);
     this.currentQuizSeg = this.tracks.createQuizForkSegment(
       this.startSeg.endPos,
       this.startSeg.endYaw,
@@ -554,7 +567,8 @@ class TorokkoApp {
       sideSeq[0],
       this.state.settings.showRuby,
       0,
-      count
+      count,
+      selectedStageId
     );
     this.nextQuizSeg = null;
     this.goalSeg = null;
@@ -573,7 +587,7 @@ class TorokkoApp {
     this.ui.updateSpeechControls(this.state.settings.speechEnabled, this.state.settings.speechRate);
     this.ui.updateBgmButton(this.state.settings.bgmTrack);
     this.ui.showPlayHUD();
-    this.ui.setStageName(STAGE_THEMES.lava_cave.name);
+    this.ui.setStageName((STAGE_THEMES[firstThemeId] || STAGE_THEMES.lava_cave).name);
     this.ui.showBanner('出発！', 'しっかりつかまって！', 'accent');
     this.state.setPhase(STATES.INTRO_DROP);
   }
@@ -592,7 +606,7 @@ class TorokkoApp {
     this.audio.setBGMProgress(progress);
     this.audio.setBGMMode(isFinal ? 'climax' : 'quiz');
 
-    const themeId = getStageThemeId(qIndex, total);
+    const themeId = resolveStageThemeId(this.state.selection.stageId, qIndex, total);
     this.stages.setTheme(themeId, false);
     this.effects.setThemeParticles(themeId);
     if (STAGE_THEMES[themeId]) {
@@ -732,10 +746,12 @@ class TorokkoApp {
         this.state.session.sideSequence[nextIdx],
         this.state.settings.showRuby,
         nextIdx,
-        total
+        total,
+        this.state.selection.stageId
       );
     } else {
-      this.goalSeg = this.tracks.createGoalSegment(outcome.endPos, outcome.endYaw);
+      const goalThemeId = resolveStageThemeId(this.state.selection.stageId, total - 1, total);
+      this.goalSeg = this.tracks.createGoalSegment(outcome.endPos, outcome.endYaw, goalThemeId);
     }
   }
 
